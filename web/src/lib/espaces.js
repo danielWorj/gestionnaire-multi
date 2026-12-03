@@ -59,6 +59,7 @@ export const NAV_COURTE = {
   '/etablissement': 'École',
   '/utilisateurs': 'Comptes',
   '/super-admins': 'SuperAdmins',
+  '/sauvegardes': 'Sauvegardes',
   '/journal': 'Journal',
   '/matieres': 'Matières',
   '/enseignants': 'Profs',

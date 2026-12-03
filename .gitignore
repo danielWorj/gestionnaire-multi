@@ -8,7 +8,10 @@ mots_de_passe_demo.txt
 fiches_acces_*.txt
 CLES DE PROD.txt
 *CLES*PROD*.txt
-deploy/
+/deploy/
+# rclone.conf de production (jeton Google Drive + clés de chiffrement)
+sauvegarde-config/
+sauvegardes/
 
 # --- Certificats / clés ---
 *.pem
@@ -38,3 +41,13 @@ server/storage/photos_eleves/
 
 # --- Épreuves déposées par les enseignants (documents pédagogiques) ---
 server/storage/epreuves/
+
+# Fiches d'accès des établissements (identifiants)
+ACCES_*.txt
+acces_*.txt
+
+# Correctifs ponctuels (déjà intégrés au code)
+*.patch
+
+# Dumps manuels posés sur le VPS (/opt/smallapp/backups)
+backups/

@@ -40,6 +40,7 @@ export const MENU_SECTIONS = [
       { to: '/etablissement', label: "Tableau de bord de l'école", icon: 'bx-line-chart', roles: ['SuperAdmin'] },
       { to: '/utilisateurs', label: 'Comptes utilisateurs', icon: 'bx-id-card', roles: ['SuperAdmin'] },
       { to: '/super-admins', label: 'Comptes SuperAdmin', icon: 'bx-shield-quarter', roles: ['SuperAdmin'] },
+      { to: '/sauvegardes', label: 'Sauvegardes', icon: 'bx-archive', roles: ['SuperAdmin'] },
     ],
   },
   {

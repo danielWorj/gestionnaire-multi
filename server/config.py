@@ -132,6 +132,16 @@ class Config:
         "EPREUVES_STORAGE_PATH", os.path.join(BASE_DIR, "storage", "epreuves")
     )
 
+    # --- Sauvegardes (espace SuperAdmin > Sauvegardes) ---
+    # Produites par le conteneur `backup` (infra/backup/sauvegarde.sh) dans un
+    # volume monté en LECTURE SEULE ici ; l'API ne fait que les lister et les
+    # servir. « Sauvegarder maintenant » dépose un fichier .demande dans
+    # SAUVEGARDES_DEMANDES_PATH, que le conteneur `backup` traite.
+    SAUVEGARDES_PATH = os.environ.get("SAUVEGARDES_PATH", os.path.join(BASE_DIR, "..", "sauvegardes"))
+    SAUVEGARDES_DEMANDES_PATH = os.environ.get(
+        "SAUVEGARDES_DEMANDES_PATH", os.path.join(BASE_DIR, "..", "sauvegardes", "demandes")
+    )
+
     @classmethod
     def validate(cls):
         """À appeler explicitement au démarrage de l'application (voir app.py) :

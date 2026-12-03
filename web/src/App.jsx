@@ -56,6 +56,7 @@ const ChoixEspacePage = page(() => import('./pages/ChoixEspacePage'));
 const JournalPage = page(() => import('./pages/JournalPage'));
 const UtilisateursPage = page(() => import('./pages/UtilisateursPage'));
 const SuperAdminsPage = page(() => import('./pages/SuperAdminsPage'));
+const SauvegardesPage = page(() => import('./pages/SauvegardesPage'));
 const ParentAccueilPage = page(() => import('./pages/ParentAccueilPage'));
 const ParentPaiementsPage = page(() => import('./pages/ParentPaiementsPage'));
 const ParentBulletinsPage = page(() => import('./pages/ParentBulletinsPage'));
@@ -151,6 +152,7 @@ const PAGES = [
   { path: 'etablissement', element: <EtablissementDashboardPage />, roles: ['SuperAdmin'] },
   { path: 'utilisateurs', element: <UtilisateursPage />, roles: ['SuperAdmin'] },
   { path: 'super-admins', element: <SuperAdminsPage />, roles: ['SuperAdmin'] },
+  { path: 'sauvegardes', element: <SauvegardesPage />, roles: ['SuperAdmin'] },
   { path: 'matieres', element: <MatieresPage />, roles: ADMIN },
   { path: 'enseignants', element: <EnseignantsPage />, roles: ADMIN },
   // Le Censeur y change la classe d'un élève (parmi ses classes) ; le reste de

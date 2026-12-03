@@ -47,9 +47,40 @@ services:
       TRUSTED_PROXIES: 1
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
       GUNICORN_TIMEOUT: 120
+      # Espace SuperAdmin > Sauvegardes (cf. api/sauvegarde_api.py)
+      SAUVEGARDES_PATH: /sauvegardes
+      SAUVEGARDES_DEMANDES_PATH: /sauvegardes-demandes
     volumes:
       # Logos et bulletins PDF : survivent aux rebuilds
       - server-storage:/app/storage
+      # Lecture seule : l'API ne peut ni modifier ni supprimer une sauvegarde.
+      - sauvegardes:/sauvegardes:ro
+      # Seul endroit où l'API écrit : les demandes « Sauvegarder maintenant ».
+      - sauvegardes-demandes:/sauvegardes-demandes
+
+  # Sauvegarde nuitière base + fichiers, rotation 7 j / 4 sem. / 6 mois,
+  # copie chiffrée vers Google Drive. Procédure : infra/backup/README.md
+  backup:
+    build:
+      context: ./infra/backup
+    container_name: gestionnaire-backup
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-gestionnairedb}
+      BACKUP_HEURE: ${BACKUP_HEURE:-02:30}
+      TZ: Africa/Douala
+    volumes:
+      - sauvegardes:/sauvegardes
+      - sauvegardes-demandes:/sauvegardes-demandes
+      - server-storage:/donnees/storage
+      # rclone.conf (jeton Google Drive + clés de chiffrement) : sur le VPS
+      # uniquement, jamais commité.
+      - ./sauvegarde-config:/config/rclone
 
   nginx:
     build:
@@ -69,3 +100,5 @@ services:
 volumes:
   mysql-data:
   server-storage:
+  sauvegardes:
+  sauvegardes-demandes:

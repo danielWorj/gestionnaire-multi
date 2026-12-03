@@ -1,0 +1,64 @@
+# Périmètre d'UN établissement dans la base — lu par sauvegarde.sh pour
+# découper chaque sauvegarde par établissement et pour en restaurer un seul.
+#
+# Une ligne par table : <table> <TAB> <mode> <TAB> <condition SQL>
+#   {id} est remplacé par l'identifiant de l'établissement. Les tables citées
+#   dans une condition sont résolues dans la base courante.
+#
+# Modes :
+#   donnees    exportée, puis à la restauration : lignes actuelles de
+#              l'établissement SUPPRIMÉES et remplacées par celles de la sauvegarde
+#   journal    exportée, jamais touchée à la restauration (l'historique d'audit
+#              est une preuve : on n'efface pas ce qui s'est passé depuis)
+#   sessions   non exportée ; à la restauration, les sessions des comptes de
+#              l'établissement sont fermées (PIN et comptes ont pu changer)
+#   reference  exportée en entier (petite table commune), jamais restaurée
+#   exclu      jamais exportée ni touchée (commune à toute la plateforme)
+#
+# ORDRE : une table doit venir APRÈS toutes celles que sa condition cite.
+# L'insertion suit cet ordre, la suppression l'ordre inverse.
+# Toute nouvelle table doit être ajoutée ici : server/tests/test_sauvegardes_etablissement.py échoue sinon.
+
+etablissement	donnees	id = {id}
+utilisateur	donnees	etablissement_id = {id}
+utilisateur_role	donnees	utilisateur_id IN (SELECT u.id FROM utilisateur u WHERE u.etablissement_id = {id})
+annee_scolaire	donnees	etablissement_id = {id}
+trimestre	donnees	annee_scolaire_id IN (SELECT a.id FROM annee_scolaire a WHERE a.etablissement_id = {id})
+sequence	donnees	trimestre_id IN (SELECT t.id FROM trimestre t JOIN annee_scolaire a ON a.id = t.annee_scolaire_id WHERE a.etablissement_id = {id})
+cycle	donnees	etablissement_id = {id}
+niveau	donnees	etablissement_id = {id}
+classe	donnees	etablissement_id = {id}
+groupe_matiere	donnees	etablissement_id = {id}
+matiere	donnees	etablissement_id = {id}
+departement	donnees	etablissement_id = {id}
+grade	donnees	etablissement_id = {id}
+enseignant	donnees	etablissement_id = {id}
+censeur	donnees	etablissement_id = {id}
+surveillant	donnees	etablissement_id = {id}
+creneau_horaire	donnees	etablissement_id = {id}
+categorie_tresorerie	donnees	etablissement_id = {id}
+compte_tresorerie	donnees	etablissement_id = {id}
+parent	donnees	etablissement_id = {id}
+eleve	donnees	etablissement_id = {id}
+notification	donnees	etablissement_id = {id}
+mouvement_tresorerie	donnees	etablissement_id = {id}
+ventilation_depense	donnees	mouvement_id IN (SELECT m.id FROM mouvement_tresorerie m WHERE m.etablissement_id = {id})
+censeur_classe	donnees	classe_id IN (SELECT c.id FROM classe c WHERE c.etablissement_id = {id})
+surveillant_classe	donnees	classe_id IN (SELECT c.id FROM classe c WHERE c.etablissement_id = {id})
+titulaire_classe	donnees	classe_id IN (SELECT c.id FROM classe c WHERE c.etablissement_id = {id})
+matiere_classe	donnees	classe_id IN (SELECT c.id FROM classe c WHERE c.etablissement_id = {id})
+tranche_classe	donnees	classe_id IN (SELECT c.id FROM classe c WHERE c.etablissement_id = {id})
+inscription	donnees	classe_id IN (SELECT c.id FROM classe c WHERE c.etablissement_id = {id})
+horaire	donnees	matiere_classe_id IN (SELECT mc.id FROM matiere_classe mc JOIN classe c ON c.id = mc.classe_id WHERE c.etablissement_id = {id})
+epreuve	donnees	etablissement_id = {id}
+note	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
+discipline	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
+dispense	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
+paiement	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
+ligne_paiement	donnees	paiement_id IN (SELECT p.id FROM paiement p JOIN inscription i ON i.id = p.inscription_id JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
+journal_audit	journal	etablissement_id = {id}
+session_connexion	sessions	type_compte = 'utilisateur' AND compte_id IN (SELECT u.id FROM utilisateur u WHERE u.etablissement_id = {id})
+role	reference
+alembic_version	reference
+super_admin	exclu
+token_blocklist	exclu
