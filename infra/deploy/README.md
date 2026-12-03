@@ -51,26 +51,19 @@ git fetch origin main
 
 Vérifier aussi que `git status` est propre sur le VPS (aucun fichier suivi modifié), sinon le premier déploiement s'arrêtera.
 
-### 3. Empreinte du VPS
+### 3. Identité du VPS
 
-Sur le VPS :
-
-```bash
-ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
-```
-
-Garder la partie `SHA256:...` : elle empêche le déploiement de se connecter à une autre machine qui se ferait passer pour le VPS.
+Les clés publiques d'hôte du VPS sont écrites dans `deploy.yml` (étape « Clé SSH et identité du VPS ») : `ssh` refuse toute autre machine. Si le VPS est réinstallé ou remplacé, le déploiement échoue avec `REMOTE HOST IDENTIFICATION HAS CHANGED` : remplacer ces lignes par la sortie de `ssh-keyscan <IP_DU_VPS>`.
 
 ### 4. Secrets GitHub
 
-GitHub > Settings > Environments > New environment > `production`, puis « Add environment secret » :
+GitHub > Settings > Secrets and variables > Actions > « New repository secret » :
 
 | Secret | Valeur |
 |---|---|
 | `VPS_HOST` | IP du VPS |
 | `VPS_USER` | `root` (ou l'utilisateur qui possède `/opt/smallapp`, membre du groupe `docker`) |
 | `VPS_SSH_KEY` | contenu complet de `~/.ssh/smallapp_deploy` (la clé **privée**) |
-| `VPS_SSH_FINGERPRINT` | `SHA256:...` de l'étape 3 |
 
 Optionnel, dans le même écran : « Required reviewers » pour qu'un déploiement attende un clic de validation, et « Deployment branches » limité à `main`.
 

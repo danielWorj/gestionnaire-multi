@@ -6,11 +6,10 @@
 # Relance manuelle possible : Actions > « Déployer en production » > Run workflow.
 #
 # Mise en place (une seule fois) : infra/deploy/README.md
-# Secrets (Settings > Environments > production) :
-#   VPS_HOST             adresse IP du VPS
-#   VPS_USER             utilisateur SSH
-#   VPS_SSH_KEY          clé privée SSH dédiée au déploiement
-#   VPS_SSH_FINGERPRINT  empreinte SHA256 de la clé d'hôte du VPS
+# Secrets du dépôt (Settings > Secrets and variables > Actions) :
+#   VPS_HOST     adresse IP du VPS
+#   VPS_USER     utilisateur SSH
+#   VPS_SSH_KEY  clé privée SSH dédiée au déploiement
 name: Déployer en production
 
 on:
@@ -37,38 +36,59 @@ jobs:
     needs: ci
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: production
       url: https://smallapp.org
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
     steps:
-      - name: Déployer via SSH
-        uses: appleboy/ssh-action@v1.2.0
+      - name: Clé SSH et identité du VPS
         env:
-          COMMIT: ${{ github.sha }}
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          fingerprint: ${{ secrets.VPS_SSH_FINGERPRINT }}
-          envs: COMMIT
-          command_timeout: 30m
-          script: |
-            set -euo pipefail
-            cd /opt/smallapp
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Clés d'hôte du VPS (publiques, pas secrètes) : ssh refuse de se
+          # connecter à toute autre machine qui répondrait à cette adresse.
+          # À mettre à jour si le VPS est réinstallé :
+          #   ssh-keyscan <IP> 2>/dev/null
+          {
+            echo "$VPS_HOST ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN+pXgmkejFIFbi/hhuIgZH5Z64moI9zQU0RR2vI4k91"
+            echo "$VPS_HOST ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBPFzdAzI4I1fSU8EExHACiLuoG3oVpz2pJQh1dVDDTYvIpE5G4O8mudi90/IzJMLSU4yJ2kCFrzCB/cE0iQTgpA="
+            echo "$VPS_HOST ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDUnXj51DFDVmz1ro/Bh8M4PMOqKhOOIXVhLUqfdMXxnFrDLjdoDGlEn+n05s/yh1+47QhOW9DSbSiaJ0iN+TYi54zlFCq7VAtBgvRaojw0ztCpTFXuVfz1uy0LilYj9jAKq7oH/T3IoaDLjPh2H73NYW7/Lvd0OLCu9nfmcbZ9woLhslYLpk7zIv973nG6SWDbw+DQx+Q/VZaR9y6Sp547NfTsC42HhWD0+yd///5ml2+XQslQ3PzoJpWEY7tcMvK6A34kULg8jmpAymAZ7gp0kUwXZLAazOWSo0HAUmx3aDO/F8ImuPNGUG+aVYwdjcIVsLLqoPCUlUC+om63PSGeu2C8HKLnqGd2SrcDBub0gx3LVEIjYJAxZo50+HUpcNIVX+6TlMV6WPDXD/IXbkJHW+blR0f7EpFu5FWxWS6FdT3tn2oyDN/lNy0mtwzKbJEmVg/w/3wbaq5TQcZf6IEnzaXziU+LB8ZWBTjDeNVDtM0HppMCV14U3wKrpFOvt0c="
+          } > ~/.ssh/known_hosts
 
-            echo "== Mise à jour du code (${COMMIT}) =="
-            git fetch origin main
-            # Un fichier modifié à la main sur le VPS puis reporté tel quel
-            # dans le dépôt (ex. bloc SenIci de smallapp.conf) n'a pas à
-            # bloquer : sa version locale est déjà celle du commit déployé.
-            for f in $(git diff --name-only); do
-              if [ "$(git hash-object "$f")" = "$(git rev-parse "$COMMIT:$f" 2>/dev/null)" ]; then
-                echo "Déjà à jour sur le VPS : $f"
-                git checkout -- "$f"
-              fi
-            done
-            # --ff-only : refuse s'il reste des commits ou modifications
-            # locales différentes, plutôt que de les écraser.
-            git merge --ff-only "$COMMIT"
+      - name: Déployer via SSH
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+              -o StrictHostKeyChecking=yes -o BatchMode=yes \
+              -o ServerAliveInterval=30 -o ConnectTimeout=20 \
+              "$VPS_USER@$VPS_HOST" "bash -s -- ${{ github.sha }}" <<'SCRIPT'
+          set -euo pipefail
+          COMMIT="$1"
+          cd /opt/smallapp
 
-            bash infra/deploy/deployer.sh
+          echo "== Mise à jour du code (${COMMIT}) =="
+          git fetch origin main
+          # Un fichier modifié à la main sur le VPS puis reporté tel quel
+          # dans le dépôt (ex. bloc SenIci de smallapp.conf) n'a pas à
+          # bloquer : sa version locale est déjà celle du commit déployé.
+          for f in $(git diff --name-only); do
+            if [ "$(git hash-object "$f")" = "$(git rev-parse "$COMMIT:$f" 2>/dev/null)" ]; then
+              echo "Déjà à jour sur le VPS : $f"
+              git checkout -- "$f"
+            fi
+          done
+          # --ff-only : refuse s'il reste des commits ou modifications
+          # locales différentes, plutôt que de les écraser.
+          git merge --ff-only "$COMMIT"
+
+          bash infra/deploy/deployer.sh
+          SCRIPT
+
+      - name: Nettoyage de la clé
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
