@@ -1,0 +1,76 @@
+# Intégration continue : tests serveur, lint + build du front, build des
+# images Docker de production. Lancée sur les PR et les push des autres
+# branches ; sur main, c'est deploy.yml qui l'appelle avant de déployer.
+name: CI
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_call:
+
+# github.workflow vaut le nom de l'appelant quand deploy.yml appelle ce
+# fichier : la CI d'un déploiement n'annule donc jamais une autre CI.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  serveur:
+    name: Serveur (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: server/requirements*.txt
+
+      # Pango : requis par WeasyPrint pour les tests de génération PDF
+      - name: Bibliothèques système (WeasyPrint)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b
+
+      - run: pip install -r requirements-dev.txt
+
+      # Les tests tournent sur SQLite en mémoire (cf. tests/conftest.py)
+      - run: python -m pytest -q -p no:warnings
+
+  web:
+    name: Front (lint + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  docker:
+    name: Images Docker (prod)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Valeurs factices : seul le build est vérifié, rien n'est démarré.
+      - name: Build docker-compose.prod.yml
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          DB_USER: ci
+          DB_PASSWORD: ci
+          SECRET_KEY: ci
+          JWT_SECRET_KEY: ci
+        run: docker compose -f docker-compose.prod.yml build

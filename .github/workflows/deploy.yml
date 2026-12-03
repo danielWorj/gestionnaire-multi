@@ -1,0 +1,74 @@
+# Déploiement automatique sur smallapp.org
+#
+# Chaque push sur main : CI complète -> si tout est vert, mise à jour du
+# code sur le VPS (exactement le commit testé) -> sauvegarde -> rebuild +
+# redémarrage -> contrôle de santé de l'API (infra/deploy/deployer.sh).
+# Relance manuelle possible : Actions > « Déployer en production » > Run workflow.
+#
+# Mise en place (une seule fois) : infra/deploy/README.md
+# Secrets (Settings > Environments > production) :
+#   VPS_HOST             adresse IP du VPS
+#   VPS_USER             utilisateur SSH
+#   VPS_SSH_KEY          clé privée SSH dédiée au déploiement
+#   VPS_SSH_FINGERPRINT  empreinte SHA256 de la clé d'hôte du VPS
+name: Déployer en production
+
+on:
+  push:
+    branches: [main]
+    # Un commit qui ne touche que de la doc ne redéploie pas
+    paths-ignore:
+      - '**.md'
+      - 'conception/**'
+  workflow_dispatch:
+
+# Jamais deux déploiements en même temps ; un push arrivé pendant un
+# déploiement attend son tour au lieu de l'interrompre.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Déploiement VPS
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://smallapp.org
+    steps:
+      - name: Déployer via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          COMMIT: ${{ github.sha }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          fingerprint: ${{ secrets.VPS_SSH_FINGERPRINT }}
+          envs: COMMIT
+          command_timeout: 30m
+          script: |
+            set -euo pipefail
+            cd /opt/smallapp
+
+            echo "== Mise à jour du code (${COMMIT}) =="
+            git fetch origin main
+            # Un fichier modifié à la main sur le VPS puis reporté tel quel
+            # dans le dépôt (ex. bloc SenIci de smallapp.conf) n'a pas à
+            # bloquer : sa version locale est déjà celle du commit déployé.
+            for f in $(git diff --name-only); do
+              if [ "$(git hash-object "$f")" = "$(git rev-parse "$COMMIT:$f" 2>/dev/null)" ]; then
+                echo "Déjà à jour sur le VPS : $f"
+                git checkout -- "$f"
+              fi
+            done
+            # --ff-only : refuse s'il reste des commits ou modifications
+            # locales différentes, plutôt que de les écraser.
+            git merge --ff-only "$COMMIT"
+
+            bash infra/deploy/deployer.sh
