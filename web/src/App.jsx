@@ -46,6 +46,9 @@ const CenseurNotesPage = page(() => import('./pages/CenseurNotesPage'));
 const BulletinsPage = page(() => import('./pages/BulletinsPage'));
 const ProcesVerbalPage = page(() => import('./pages/ProcesVerbalPage'));
 const ConseilClassePage = page(() => import('./pages/ConseilClassePage'));
+const BilanPedagogiquePage = page(() => import('./pages/BilanPedagogiquePage'));
+const ProgressionPage = page(() => import('./pages/ProgressionPage'));
+const AbsencesEnseignantsPage = page(() => import('./pages/AbsencesEnseignantsPage'));
 const EnseignantNotesPage = page(() => import('./pages/EnseignantNotesPage'));
 const EnseignantHorairePage = page(() => import('./pages/EnseignantHorairePage'));
 const EnseignantClassesPage = page(() => import('./pages/EnseignantClassesPage'));
@@ -177,6 +180,13 @@ const PAGES = [
   // Conseil de classe : Censeur (ses classes), Admin / SuperAdmin (classe,
   // niveau, cycle ou établissement), comme /api/conseil.
   { path: 'conseil-de-classe', element: <ConseilClassePage />, roles: [...ADMIN, 'Censeur'] },
+  // Bilan pédagogique trimestriel (cf. /api/bilan) : écran de vérification et
+  // génération du Word ; chacun saisit dans son espace (progressions des
+  // enseignants, absences des enseignants, sanctions du conseil de classe).
+  { path: 'bilan-pedagogique', element: <BilanPedagogiquePage />, roles: [...ADMIN, 'Censeur'] },
+  { path: 'progressions', element: <ProgressionPage />, roles: [...ADMIN, ...CENSEUR] },
+  { path: 'absences-enseignants', element: <AbsencesEnseignantsPage />, roles: [...ADMIN, ...CENSEUR] },
+  { path: 'enseignant/progression', element: <ProgressionPage />, roles: ['Enseignant'] },
   { path: 'enseignant/notes', element: <EnseignantNotesPage />, roles: ['Enseignant'] },
   { path: 'enseignant/classes', element: <EnseignantClassesPage />, roles: ['Enseignant'] },
   { path: 'enseignant/emploi-du-temps', element: <EnseignantHorairePage />, roles: ['Enseignant'] },

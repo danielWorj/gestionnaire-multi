@@ -143,6 +143,32 @@ class Niveau(db.Model):
         return {k: getattr(self, k) for k in ['id', 'etablissement_id', 'libelle', 'ordre']}
 
 
+class Filiere(db.Model):
+    """Filière (spécialité) d'un établissement technique : ESF, COME, ELEQ,
+    MACO… Elle sert aux sous-totaux de la fiche de synthèse du bilan
+    pédagogique (cf. services/bilan_services.py) : les matières
+    professionnelles d'une classe sont comptées dans la filière de la classe,
+    les matières générales dans le bloc « Enseignement général ».
+    `regroupement` (facultatif, ex. « INDUS ») réunit plusieurs filières sous
+    un total commun. Un établissement sans filière n'a rien à configurer : la
+    synthèse sort alors en une seule liste."""
+    __tablename__ = 'filiere'
+
+    id = db.Column(db.Integer, primary_key=True)
+    etablissement_id = db.Column(db.Integer, db.ForeignKey('etablissement.id'), nullable=False)
+    code = db.Column(db.String(20), nullable=False)
+    libelle = db.Column(db.String(150), nullable=True)
+    regroupement = db.Column(db.String(50), nullable=True)
+    ordre = db.Column(db.Integer, nullable=False, default=0, server_default='0')
+
+    __table_args__ = (db.UniqueConstraint('etablissement_id', 'code', name='uq_filiere_etablissement'),)
+
+    classes = db.relationship('Classe', backref='filiere', lazy=True)
+
+    def to_dict(self):
+        return {k: getattr(self, k) for k in ['id', 'etablissement_id', 'code', 'libelle', 'regroupement', 'ordre']}
+
+
 class Classe(db.Model):
     __tablename__ = 'classe'
 
@@ -153,6 +179,8 @@ class Classe(db.Model):
     # Niveau (cf. Niveau) ; None : déduit du nom de la classe (cf.
     # bulletin_services.niveau_classe).
     niveau_id = db.Column(db.Integer, db.ForeignKey('niveau.id'), nullable=True)
+    # Filière (cf. Filiere) ; None : classe sans filière (enseignement général).
+    filiere_id = db.Column(db.Integer, db.ForeignKey('filiere.id'), nullable=True)
 
     @property
     def effectif(self):
@@ -163,7 +191,7 @@ class Classe(db.Model):
 
     def to_dict(self, effectif=None):
         data = {k: getattr(self, k) for k in ['id', 'etablissement_id', 'cycle_id',
-                'option', 'niveau_id']}
+                'option', 'niveau_id', 'filiere_id']}
         data['effectif'] = self.effectif if effectif is None else effectif
         return data
 

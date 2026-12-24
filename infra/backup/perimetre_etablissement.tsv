@@ -27,6 +27,7 @@ trimestre	donnees	annee_scolaire_id IN (SELECT a.id FROM annee_scolaire a WHERE 
 sequence	donnees	trimestre_id IN (SELECT t.id FROM trimestre t JOIN annee_scolaire a ON a.id = t.annee_scolaire_id WHERE a.etablissement_id = {id})
 cycle	donnees	etablissement_id = {id}
 niveau	donnees	etablissement_id = {id}
+filiere	donnees	etablissement_id = {id}
 classe	donnees	etablissement_id = {id}
 groupe_matiere	donnees	etablissement_id = {id}
 matiere	donnees	etablissement_id = {id}
@@ -56,6 +57,12 @@ discipline	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe
 dispense	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
 paiement	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
 ligne_paiement	donnees	paiement_id IN (SELECT p.id FROM paiement p JOIN inscription i ON i.id = p.inscription_id JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
+progression_prevue	donnees	matiere_classe_id IN (SELECT mc.id FROM matiere_classe mc JOIN classe c ON c.id = mc.classe_id WHERE c.etablissement_id = {id})
+progression_sequence	donnees	matiere_classe_id IN (SELECT mc.id FROM matiere_classe mc JOIN classe c ON c.id = mc.classe_id WHERE c.etablissement_id = {id})
+absence_enseignant	donnees	etablissement_id = {id}
+sanction_conseil	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
+jour_non_travaille	donnees	annee_scolaire_id IN (SELECT a.id FROM annee_scolaire a WHERE a.etablissement_id = {id})
+bilan_trimestre	donnees	etablissement_id = {id}
 journal_audit	journal	etablissement_id = {id}
 session_connexion	sessions	type_compte = 'utilisateur' AND compte_id IN (SELECT u.id FROM utilisateur u WHERE u.etablissement_id = {id})
 role	reference

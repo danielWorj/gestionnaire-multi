@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquettes — Bilan pédagogique trimestriel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../web/src/assets/sneat/vendor/fonts/boxicons.css">
+<style>
+:root{
+  --p:#696cff; --p-f:rgba(105,108,255,.12); --t:#384551; --td:#8592a3; --b:#eceef1; --fond:#f5f5f9;
+  --ok:#71dd37; --ok-f:#e8fadf; --warn:#ffab00; --warn-f:#fff2d6; --ko:#ff3e1d; --ko-f:#ffe0db; --info:#03c3ec; --info-f:#d7f5fc;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Public Sans",-apple-system,"Segoe UI",sans-serif;color:var(--t);background:#e9eaf0;font-size:14px}
+a{color:var(--p)}
+/* ── Page de maquettes ── */
+.doc-tete{background:#22303e;color:#fff;padding:28px 40px 22px}
+.doc-tete h1{margin:0 0 6px;font-size:24px}
+.doc-tete p{margin:0;color:#c3cad3;max-width:900px;line-height:1.5}
+.doc-nav{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--b);padding:10px 40px;display:flex;gap:8px;flex-wrap:wrap}
+.doc-nav a{text-decoration:none;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--fond);color:var(--t)}
+.doc-nav a:hover{background:var(--p-f);color:var(--p)}
+.ecran{padding:34px 40px 10px}
+.ecran>h2{margin:0 0 4px;font-size:20px}
+.ecran>h2 small{font-size:12px;font-weight:600;color:#fff;background:var(--p);padding:3px 9px;border-radius:999px;vertical-align:middle;margin-left:8px}
+.ecran>.sous{color:var(--td);margin:0 0 16px}
+.rangee{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.notes{flex:1 1 280px;max-width:380px;background:#fff;border-radius:10px;padding:14px 18px;border-left:4px solid var(--p);font-size:13px;line-height:1.55}
+.notes h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--p)}
+.notes ul{margin:0;padding-left:18px}.notes li{margin:4px 0}
+.legende{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:#c3cad3}
+.legende span{display:inline-flex;align-items:center;gap:6px}
+
+/* ── Cadres ── */
+.navigateur{flex:0 0 auto;width:1240px;max-width:100%;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(34,48,62,.18);overflow:hidden}
+.nav-barre{height:34px;background:#dfe2e8;display:flex;align-items:center;gap:6px;padding:0 12px}
+.nav-barre i{width:11px;height:11px;border-radius:50%;background:#ff5f57;display:inline-block}
+.nav-barre i:nth-child(2){background:#febc2e}.nav-barre i:nth-child(3){background:#28c840}
+.nav-barre span{margin-left:14px;background:#fff;border-radius:6px;padding:3px 12px;font-size:12px;color:var(--td);flex:0 1 420px}
+.telephone{flex:0 0 auto;width:372px;height:780px;border-radius:44px;background:#1d232b;padding:12px;box-shadow:0 10px 30px rgba(34,48,62,.25)}
+.tel-ecran{position:relative;width:100%;height:100%;border-radius:34px;overflow:hidden;background:var(--fond);display:flex;flex-direction:column}
+.tel-legende{text-align:center;font-size:12px;color:var(--td);margin-top:8px}
+.tel-col{display:flex;flex-direction:column;align-items:center}
+
+/* ── Coquille application (ordinateur) ── */
+.app{display:flex;height:820px;background:var(--fond)}
+.app.court{height:auto;min-height:380px}
+.menu{width:230px;flex:0 0 230px;background:#fff;box-shadow:0 0 10px rgba(34,48,62,.06);padding:16px 0;overflow:hidden}
+.marque{display:flex;align-items:center;gap:10px;padding:0 20px 16px;font-weight:700;font-size:18px}
+.marque b{width:32px;height:32px;border-radius:8px;background:var(--p);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
+.menu-titre{font-size:11px;text-transform:uppercase;color:#a1acb8;letter-spacing:.06em;padding:12px 22px 6px}
+.menu-item{display:flex;align-items:center;gap:10px;padding:8px 14px;margin:1px 12px;border-radius:6px;color:#566a7f;font-size:14px}
+.menu-item i{font-size:19px}
+.menu-item.actif{background:var(--p-f);color:var(--p);font-weight:600}
+.nouveau{font-size:10px;background:var(--ok);color:#fff;border-radius:4px;padding:1px 5px;margin-left:auto;font-weight:700}
+.principal{flex:1;min-width:0;overflow:auto;padding:18px 22px}
+.barre-haut{display:flex;align-items:center;gap:12px;background:#fff;border-radius:8px;padding:10px 16px;margin-bottom:18px;box-shadow:0 2px 6px rgba(34,48,62,.05)}
+.barre-haut .moi{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--td)}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--p-f);color:var(--p);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.titre-page{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.titre-page h3{margin:0;font-size:20px}
+.titre-page .droite{margin-left:auto;display:flex;gap:8px}
+.carte{background:#fff;border-radius:8px;box-shadow:0 2px 6px rgba(34,48,62,.08);margin-bottom:16px}
+.carte-tete{padding:12px 18px;border-bottom:1px solid var(--b);font-weight:600;display:flex;align-items:center;gap:10px}
+.carte-corps{padding:14px 18px}
+select,input.champ,textarea{font:inherit;color:var(--t);border:1px solid #d9dee3;border-radius:6px;padding:6px 10px;background:#fff}
+textarea{width:100%;resize:vertical}
+.btn{font:inherit;font-size:13px;font-weight:500;border:0;border-radius:6px;padding:7px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:var(--p);color:#fff;box-shadow:0 2px 4px rgba(105,108,255,.35)}
+.btn.sec{background:#fff;color:#566a7f;border:1px solid #d9dee3;box-shadow:none}
+.btn.leger{background:var(--p-f);color:var(--p);box-shadow:none}
+.btn.ok{background:var(--ok);box-shadow:none}
+.btn.petit{padding:4px 10px;font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;border-radius:4px;padding:2px 8px}
+.b-ok{background:var(--ok-f);color:#4ea51f}.b-warn{background:var(--warn-f);color:#c98700}.b-ko{background:var(--ko-f);color:#e02c0b}.b-info{background:var(--info-f);color:#0096b8}.b-gris{background:#eef0f3;color:#8592a3}.b-p{background:var(--p-f);color:var(--p)}
+
+/* ── Étapes ── */
+.etapes{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.etape{border:1px solid var(--b);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.etape .t{display:flex;align-items:center;gap:7px;font-weight:600}
+.etape .t i{font-size:20px}
+.etape .d{color:var(--td);font-size:12px;flex:1}
+.etape.ok .t i{color:var(--ok)}.etape.warn{border-color:#ffd98a;background:#fffbf1}.etape.warn .t i{color:var(--warn)}.etape.todo .t i{color:#a1acb8}
+.prog{height:6px;border-radius:999px;background:#eef0f3;overflow:hidden}.prog>b{display:block;height:100%;background:var(--warn)}
+
+/* ── Accordéons ── */
+.acc{background:#fff;border-radius:8px;box-shadow:0 2px 6px rgba(34,48,62,.08);margin-bottom:12px;overflow:hidden}
+.acc-tete{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;user-select:none}
+.acc-tete:hover{background:#fafbfc}
+.acc-tete .chev{font-size:22px;color:var(--td);transition:transform .2s}
+.acc.ouvert .acc-tete .chev{transform:rotate(90deg)}
+.acc-tete .nom{font-weight:700;font-size:15px;min-width:200px}
+.acc-tete .resume{color:var(--td);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+.acc-tete .resume b{color:var(--t)}
+.acc-corps{display:none;border-top:1px solid var(--b);padding:16px 18px}
+.acc.ouvert .acc-corps{display:block}
+.indice{font-size:12px;color:var(--td);display:flex;align-items:center;gap:6px;margin:0 0 10px}
+
+/* ── Grilles ── */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.kpi{border:1px solid var(--b);border-radius:8px;padding:10px 12px}
+.kpi .l{font-size:12px;color:var(--td)}.kpi .v{font-size:17px;font-weight:700;margin-top:2px;white-space:nowrap}.kpi .s{font-size:12px;color:var(--td)}
+.grille-wrap{overflow-x:auto;border:1px solid var(--b);border-radius:0 0 8px 8px}
+.grille-wrap::-webkit-scrollbar{height:0;width:8px}
+.grille-wrap::-webkit-scrollbar-thumb{background:#c9cdd4;border-radius:8px}
+.grille tr.grand td b{color:#fff!important}
+.scroll-haut{overflow-x:auto;overflow-y:hidden;border:1px solid var(--b);border-bottom:0;border-radius:8px 8px 0 0;background:#f7f8fa}
+.scroll-haut>div{height:1px}
+table.grille{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%;white-space:nowrap}
+.grille th,.grille td{padding:6px 8px;border-bottom:1px solid var(--b);border-right:1px solid #f1f2f4;text-align:center}
+.grille thead th{background:#f7f8fa;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#6d7a89;font-weight:600;position:sticky;top:0}
+.grille .col1{position:sticky;left:0;background:#fff;text-align:left;font-weight:600;z-index:2;border-right:1px solid var(--b);min-width:150px}
+.grille thead .col1{background:#f7f8fa;z-index:3}
+.grille tr.sous td{background:#f4f4ff;font-weight:700}.grille tr.sous td.col1{background:#f4f4ff}
+.grille tr.grand td{background:#696cff;color:#fff;font-weight:700}.grille tr.grand td.col1{background:#696cff}
+.grille tr.regroup td{background:#eef0ff;font-weight:700}.grille tr.regroup td.col1{background:#eef0ff}
+.grille tr.groupe td{background:#fafbfc;color:var(--td);font-size:11px;text-transform:uppercase;letter-spacing:.05em;text-align:left;font-weight:700}
+.minibar{display:inline-flex;align-items:center;gap:6px}
+.minibar span{display:inline-block;width:46px;height:6px;border-radius:999px;background:#eef0f3;overflow:hidden;vertical-align:middle}
+.minibar span b{display:block;height:100%}
+.corrige{position:relative;color:var(--p);font-weight:700;cursor:pointer;text-decoration:underline dotted}
+.corrige::after{content:"\270E";font-size:10px;margin-left:3px}
+.cliquable{cursor:pointer}.cliquable:hover{background:var(--p-f)!important}
+.legende-g{font-size:11.5px;color:var(--td);margin-top:8px}
+
+/* commentaire */
+.comm{margin-top:16px;border:1px solid var(--b);border-radius:8px}
+.comm-tete{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--b);flex-wrap:wrap}
+.comm-tete b{font-size:13px;text-transform:uppercase;letter-spacing:.03em}
+.seg{display:inline-flex;background:#eef0f3;border-radius:7px;padding:3px}
+.seg button{font:inherit;font-size:12px;border:0;background:transparent;padding:4px 11px;border-radius:5px;cursor:pointer;color:#566a7f}
+.seg button.on{background:#fff;color:var(--p);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.comm-texte{padding:14px 16px;line-height:1.65;font-size:13.5px;text-align:justify}
+.comm-texte:focus{outline:2px solid var(--p-f)}
+
+/* analyse */
+.ana{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ind{border:1px solid var(--b);border-radius:8px;padding:12px 14px}
+.ind .h{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+.ind .h .badge{margin-left:auto}
+.jauge{position:relative;height:10px;background:#eef0f3;border-radius:999px;margin:12px 0 6px}
+.jauge b{display:block;height:100%;border-radius:999px}
+.jauge i{position:absolute;top:-4px;width:2px;height:18px;background:#22303e}
+.jauge-l{display:flex;justify-content:space-between;font-size:11px;color:var(--td)}
+.ind p{margin:8px 0 0;font-size:13px;line-height:1.55}
+.vigil{margin-top:12px;border:1px solid #ffd98a;background:#fffbf1;border-radius:8px;padding:12px 14px;font-size:13px}
+.vigil h5{margin:0 0 6px;font-size:13px}
+.vigil ul{margin:0;padding-left:18px;line-height:1.7}
+.editable{border-radius:4px}
+.editable:hover{background:#fafaff;box-shadow:0 0 0 1px #e1e2ff}
+
+/* modales (statiques) */
+.voile{background:rgba(34,48,62,.45);padding:30px;display:flex;justify-content:center;align-items:flex-start;min-height:560px}
+.modale{background:#fff;border-radius:10px;width:760px;max-width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.modale.etroite{width:520px}
+.modale-tete{padding:16px 20px;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:10px}
+.modale-tete h4{margin:0;font-size:17px}.modale-tete .x{margin-left:auto;font-size:22px;color:var(--td)}
+.modale-corps{padding:16px 20px}
+.modale-pied{padding:12px 20px;border-top:1px solid var(--b);display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.lbl{font-size:12px;font-weight:600;color:#566a7f;text-transform:uppercase;letter-spacing:.03em;margin:14px 0 6px;display:block}
+.raison{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.raison .n{width:22px;height:22px;border-radius:50%;background:var(--p-f);color:var(--p);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:0 0 auto}
+.raison input{flex:1}
+.raison .del{color:var(--td);font-size:18px;cursor:pointer}
+.puces{display:flex;flex-wrap:wrap;gap:6px}
+.puce{font-size:12px;border:1px dashed #c4c7ff;color:var(--p);border-radius:999px;padding:4px 10px;cursor:pointer;background:#fff}
+.puce:hover{background:var(--p-f)}
+.calc{background:#f7f8fa;border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.8}
+.calc table{width:100%;border-collapse:collapse}.calc td{padding:2px 0}.calc td:last-child{text-align:right;font-weight:600}
+.calc tr.tot td{border-top:1px solid #dfe2e8;padding-top:6px}
+
+/* ── Mobile ── */
+.m-haut{height:52px;flex:0 0 auto;background:#fff;display:flex;align-items:center;gap:10px;padding:0 14px;box-shadow:0 1px 0 var(--b);font-weight:700;font-size:16px;padding-top:4px}
+.m-haut i{font-size:22px;color:var(--td)}
+.m-haut .d{margin-left:auto;display:flex;gap:14px}
+.m-corps{flex:1;overflow-y:auto;padding:12px}
+.m-bas{height:62px;flex:0 0 auto;background:#fff;border-top:1px solid var(--b);display:flex}
+.m-bas a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:var(--td);text-decoration:none;gap:2px}
+.m-bas a i{font-size:21px}.m-bas a.on{color:var(--p);font-weight:600}
+.m-selects{display:flex;gap:8px;margin-bottom:10px}
+.m-selects select{flex:1;font-size:13px;padding:7px 8px}
+.m-etapes{background:#fff;border-radius:12px;padding:6px 12px;margin-bottom:12px}
+.m-etape{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f1f2f4;font-size:13px}
+.m-etape:last-child{border:0}
+.m-etape i{font-size:20px}.m-etape .v{margin-left:auto;font-size:12px;color:var(--td)}
+.m-acc{background:#fff;border-radius:12px;margin-bottom:10px;overflow:hidden}
+.m-acc-tete{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer}
+.m-acc-tete .nom{font-weight:700;font-size:14.5px}.m-acc-tete .r{font-size:12px;color:var(--td)}
+.m-acc-tete .chev{margin-left:auto;font-size:22px;color:var(--td);transition:transform .2s}
+.m-acc.ouvert .chev{transform:rotate(90deg)}
+.m-acc-corps{display:none;padding:0 12px 12px}.m-acc.ouvert .m-acc-corps{display:block}
+.puces-f{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px}
+.puces-f span{flex:0 0 auto;font-size:12px;padding:5px 11px;border-radius:999px;background:#eef0f3;color:#566a7f}
+.puces-f span.on{background:var(--p);color:#fff}
+.fiche{border:1px solid var(--b);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.fiche .h{display:flex;align-items:center;font-weight:700;font-size:13.5px;margin-bottom:6px}
+.fiche .h i{margin-left:auto;color:var(--p);font-size:18px}
+.fl{display:grid;grid-template-columns:78px 1fr 64px 38px;align-items:center;gap:6px;font-size:12px;margin:5px 0}
+.fl .n{color:var(--td)}.fl .val{text-align:right;color:#566a7f}.fl .pc{text-align:right;font-weight:700}
+.fl .b{height:6px;border-radius:999px;background:#eef0f3;position:relative;overflow:visible}
+.fl .b b{display:block;height:100%;border-radius:999px}
+.fl .b i{position:absolute;top:-3px;width:2px;height:12px;background:#22303e}
+.fiche .pied{display:flex;gap:12px;font-size:12px;color:var(--td);margin-top:6px;border-top:1px dashed var(--b);padding-top:6px}
+.fiche .pied b{color:var(--t)}
+.fiche.total{background:#f4f4ff;border-color:#dcdcff}
+.m-fixe{flex:0 0 auto;padding:10px 12px;background:#fff;border-top:1px solid var(--b)}
+.m-fixe .btn{width:100%;justify-content:center;padding:11px}
+.sheet-voile{position:absolute;inset:0;background:rgba(34,48,62,.45);display:flex;align-items:flex-end;z-index:5}
+.sheet{background:#fff;border-radius:20px 20px 0 0;width:100%;padding:8px 16px 18px;max-height:85%;overflow:auto}
+.sheet .poignee{width:40px;height:4px;border-radius:999px;background:#d9dde3;margin:0 auto 10px}
+.sheet h5{margin:0 0 2px;font-size:16px}.sheet .s{color:var(--td);font-size:12px;margin-bottom:10px}
+.pas{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f2f4;font-size:13.5px}
+.pas .ctl{display:flex;align-items:center;gap:10px}
+.pas .ctl button{width:34px;height:34px;border-radius:50%;border:1px solid #d9dee3;background:#fff;font-size:18px;color:var(--p)}
+.pas .ctl b{min-width:24px;text-align:center;font-size:16px}
+.pas small{display:block;color:var(--td);font-size:11.5px}
+.cren{display:flex;align-items:center;gap:10px;border:1px solid var(--b);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px;background:#fff}
+.cren.on{border-color:var(--p);background:#f7f7ff}
+.cren .case{width:20px;height:20px;border-radius:5px;border:2px solid #c9cdd4;flex:0 0 auto}
+.cren.on .case{background:var(--p);border-color:var(--p);position:relative}
+.cren.on .case::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cren .h{font-weight:600;width:88px}.cren .m{color:var(--td);font-size:12px}
+.bascule{display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-size:13.5px}
+.inter{width:42px;height:24px;border-radius:999px;background:var(--p);position:relative}
+.inter::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.m-champ{display:block;width:100%;margin-bottom:10px;padding:10px 12px;font-size:14px;border-radius:10px}
+
+/* Word */
+.pages{display:flex;gap:22px;flex-wrap:wrap}
+.pagew{width:300px;height:212px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:12px 14px;font-size:7px;line-height:1.35;position:relative;overflow:hidden}
+.pagew .num{position:absolute;bottom:6px;right:10px;color:#aaa}
+.pagew h6{font-size:8.5px;margin:2px 0 5px;text-align:center;text-decoration:underline}
+.pagew .lg{height:4px;background:#e3e5ea;margin:3px 0;border-radius:2px}
+.pagew .tb{border:1px solid #9aa3ad;height:70px;background:repeating-linear-gradient(#fff 0 6px,#eef0f3 6px 7px)}
+.pagew .nouv{position:absolute;border:2px solid var(--ok);border-radius:4px}
+.pagew .nouv span{position:absolute;top:-9px;right:-2px;background:var(--ok);color:#fff;font-size:7px;padding:1px 4px;border-radius:3px;font-weight:700}
+.pages-leg{font-size:12px;color:var(--td);text-align:center;margin-top:6px;width:300px}
+</style>
+</head>
+<body>
+
+<header class="doc-tete">
+  <h1>Maquettes · Bilan pédagogique trimestriel</h1>
+  <p>Écrans à valider avant le développement. Chacun saisit dans son espace (enseignant, censeur ou surveillant, conseil de classe). Le bilan est un écran de <b>vérification</b> : on y relit, on corrige au besoin et on génère le Word. Données de démonstration tirées du bilan du CETIC de Bakoa (1er trimestre 2026-2027). Les blocs, les boutons de style et les fiches sont cliquables.</p>
+  <div class="legende">
+    <span><span class="corrige" style="color:#fff">360</span> valeur corrigée à la main</span>
+    <span><i class="bx bxs-check-circle" style="color:var(--ok)"></i> étape terminée</span>
+    <span><i class="bx bxs-error-circle" style="color:var(--warn)"></i> étape incomplète</span>
+    <span><span class="badge b-ok" style="font-size:10px">NOUVEAU</span> nouvel élément dans l'application</span>
+  </div>
+</header>
+
+<nav class="doc-nav">
+  <a href="#e1">1 · Bilan (ordinateur)</a>
+  <a href="#e2">2 · Avis du chef d'établissement</a>
+  <a href="#e3">3 · Correction des heures dues</a>
+  <a href="#e4">4 · Bilan (téléphone)</a>
+  <a href="#e5">5 · Enseignant : Ma progression</a>
+  <a href="#e6">6 · Absences des enseignants</a>
+  <a href="#e7">7 · Conseil de classe : sanctions</a>
+  <a href="#e8">8 · Configuration : filières</a>
+  <a href="#e9">9 · Document Word généré</a>
+</nav>
+
+<!-- ═══════════════ ÉCRAN 1 ═══════════════ -->
+<section class="ecran" id="e1">
+  <h2>1 · Bilan pédagogique, ordinateur <small>Proviseur · Censeur</small></h2>
+  <p class="sous">Les trois blocs sont fermés à l'ouverture. Leur en-tête résume déjà l'essentiel. Cliquez dessus pour les ouvrir.</p>
+  <div class="rangee">
+    <div class="navigateur">
+      <div class="nav-barre"><i></i><i></i><i></i><span>smallapp.org/bilan-pedagogique</span></div>
+      <div class="app">
+        <aside class="menu">
+          <div class="marque"><b>B</b>Bulletin</div>
+          <div class="menu-item"><i class="bx bx-home-circle"></i>Tableau de bord</div>
+          <div class="menu-titre">Pédagogie</div>
+          <div class="menu-item"><i class="bx bx-book-open"></i>Matières</div>
+          <div class="menu-item"><i class="bx bx-user-voice"></i>Enseignants</div>
+          <div class="menu-item"><i class="bx bx-user-x"></i>Absences enseignants<span class="nouveau">NOUV.</span></div>
+          <div class="menu-titre">Évaluations</div>
+          <div class="menu-item"><i class="bx bx-spreadsheet"></i>Notes & discipline</div>
+          <div class="menu-item"><i class="bx bx-file"></i>Bulletins</div>
+          <div class="menu-item"><i class="bx bx-table"></i>Procès-verbal</div>
+          <div class="menu-item"><i class="bx bx-group"></i>Conseil de classe</div>
+          <div class="menu-item actif"><i class="bx bx-bar-chart-square"></i>Bilan pédagogique<span class="nouveau">NOUV.</span></div>
+          <div class="menu-titre">Administration</div>
+          <div class="menu-item"><i class="bx bx-cog"></i>Configuration</div>
+        </aside>
+        <main class="principal">
+          <div class="barre-haut"><i class="bx bx-search" style="color:var(--td);font-size:18px"></i><span style="color:var(--td);font-size:13px">Rechercher…</span>
+            <div class="moi">CETIC de Bakoa · Proviseur <span class="avatar">DT</span></div></div>
+
+          <div class="titre-page">
+            <h3>Bilan pédagogique</h3>
+            <select><option>2026-2027</option></select>
+            <select><option>1er trimestre</option><option>2e trimestre</option><option>3e trimestre</option><option>Bilan annuel</option></select>
+            <div class="droite">
+              <button class="btn sec"><i class="bx bx-refresh"></i>Recalculer</button>
+              <button class="btn"><i class="bx bxs-file-doc"></i>Générer le Word</button>
+            </div>
+          </div>
+
+          <div class="carte">
+            <div class="carte-tete"><i class="bx bx-list-check" style="font-size:20px;color:var(--p)"></i>Avant de générer <span class="badge b-warn" style="margin-left:auto">3 / 5 prêtes</span></div>
+            <div class="carte-corps">
+              <div class="etapes">
+                <div class="etape ok"><div class="t"><i class="bx bxs-check-circle"></i>Notes</div><div class="d">Séquences 1 et 2 clôturées</div></div>
+                <div class="etape warn"><div class="t"><i class="bx bxs-error-circle"></i>Progressions</div><div class="d">18 enseignants sur 22 ont saisi</div><div class="prog"><b style="width:82%"></b></div><button class="btn leger petit"><i class="bx bx-bell"></i>Relancer les 4</button></div>
+                <div class="etape ok"><div class="t"><i class="bx bxs-check-circle"></i>Absences enseignants</div><div class="d">Dernière saisie le 05/12 par le Surveillant général</div></div>
+                <div class="etape warn"><div class="t"><i class="bx bxs-error-circle"></i>Sanctions de conduite</div><div class="d">2 classes sans conseil : ELEQ 3, COME 4</div><button class="btn leger petit"><i class="bx bx-right-arrow-alt"></i>Conseil de classe</button></div>
+                <div class="etape todo"><div class="t"><i class="bx bx-radio-circle"></i>Avis du chef d'étab.</div><div class="d">Pas encore rédigé</div><button class="btn petit" onclick="location.hash='e2'"><i class="bx bx-edit"></i>Rédiger</button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ÉVALUATIONS -->
+          <div class="acc" id="acc-eval">
+            <div class="acc-tete" onclick="basc(this)"><i class="bx bx-chevron-right chev"></i><span class="nom">I.1 · Évaluations</span>
+              <span class="resume" id="res-eval"></span></div>
+            <div class="acc-corps">
+              <div class="kpis" id="kpis-eval"></div>
+              <p class="indice"><i class="bx bx-info-circle"></i>Chiffres calculés depuis les notes et le conseil de classe. Pour corriger une classe, passez par la saisie des notes : ce tableau n'est pas modifiable.</p>
+              <div class="grille-wrap"><table class="grille" id="t-eval"></table></div>
+              <div class="legende-g">G : garçons · F : filles · T : total · P.N : plus forte moyenne · D.N : plus faible moyenne · B.T / AV.T : blâme / avertissement travail · B.C / AV.C : blâme / avertissement conduite (décidés en conseil de classe).</div>
+
+              <div class="comm">
+                <div class="comm-tete"><b>Commentaire des résultats</b>
+                  <span style="font-size:12px;color:var(--td)">Style</span>
+                  <div class="seg" id="seg-style"><button class="on" data-v="courant">Courant</button><button data-v="soutenu">Soutenu</button></div>
+                  <span style="font-size:12px;color:var(--td)">Formulation</span>
+                  <div class="seg" id="seg-form"><button class="on" data-v="0">1</button><button data-v="1">2</button></div>
+                  <span style="margin-left:auto;font-size:12px;color:var(--td)"><i class="bx bx-pencil"></i> Cliquez dans le texte pour le retoucher</span>
+                </div>
+                <div class="comm-texte" id="comm" contenteditable="true"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SYNTHÈSE -->
+          <div class="acc" id="acc-synth">
+            <div class="acc-tete" onclick="basc(this)"><i class="bx bx-chevron-right chev"></i><span class="nom">I.2 · Synthèse pédagogique</span>
+              <span class="resume" id="res-synth"></span></div>
+            <div class="acc-corps">
+              <p class="indice"><i class="bx bx-info-circle"></i>Heures dues : calculées depuis l'emploi du temps (cliquez sur une valeur pour voir le calcul ou la corriger). Leçons et TP : saisis par les enseignants. Assiduité : absences saisies par le censeur ou le surveillant.</p>
+              <div class="grille-wrap" style="max-height:470px"><table class="grille" id="t-synth"></table></div>
+              <div class="legende-g">Attendu à cette date : <b id="attendu-txt"></b> de l'année (12 semaines faites sur 33). Les taux sont en <span style="color:#4ea51f;font-weight:600">vert</span> si on est dans les temps, <span style="color:#c98700;font-weight:600">orange</span> en cas de léger retard, <span style="color:#e02c0b;font-weight:600">rouge</span> en cas de retard important.</div>
+            </div>
+          </div>
+
+          <!-- ANALYSE -->
+          <div class="acc" id="acc-ana">
+            <div class="acc-tete" onclick="basc(this)"><i class="bx bx-chevron-right chev"></i><span class="nom">Analyse des données</span>
+              <span class="resume" id="res-ana"></span></div>
+            <div class="acc-corps">
+              <p class="indice"><i class="bx bx-info-circle"></i>Texte généré à partir des chiffres et comparé à ce qui est attendu à cette date de l'année. Chaque paragraphe se retouche d'un clic.</p>
+              <div class="ana" id="ana"></div>
+              <div class="vigil" id="vigil"></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>À valider</h4>
+      <ul>
+        <li><b>Étapes en haut</b> : on voit tout de suite ce qui manque, avec un bouton pour relancer ou aller corriger.</li>
+        <li><b>Résumé dans chaque en-tête</b> : utile même quand le bloc est fermé.</li>
+        <li><b>Évaluations</b> : en lecture seule, car la source, ce sont les notes. Le commentaire se règle en <b>style courant ou soutenu × 2 formulations</b>. La formulation s'adapte aussi au niveau des résultats (faible, moyen, bon).</li>
+        <li><b>Synthèse</b> : regroupée par filière avec des sous-totaux, puis INDUS, puis le total de l'établissement. La 1re colonne reste fixe pendant le défilement.</li>
+        <li><b>Plus parlant que le modèle</b> : chaque taux est comparé à <b>ce qui est attendu à cette date</b>. À la fin du 1er trimestre, 36 % de couverture des heures, c'est normal. Le modèle de Bakoa jugeait ce taux « pas bon ».</li>
+        <li><b>Assiduité</b> : vrai taux de présence en heures, à la place de « effectif / effectif en poste », qui valait toujours 100 %.</li>
+        <li>Les sanctions de travail sont proposées selon la moyenne, puis confirmées en conseil de classe, comme la conduite.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ÉCRAN 2 ═══════════════ -->
+<section class="ecran" id="e2">
+  <h2>2 · Avis du chef d'établissement <small>Proviseur</small></h2>
+  <p class="sous">S'ouvre avec le bouton « Rédiger » des étapes. L'avis est enregistré par trimestre, donc on peut régénérer le Word sans tout retaper.</p>
+  <div class="rangee">
+    <div class="navigateur" style="width:900px">
+      <div class="nav-barre"><i></i><i></i><i></i><span>smallapp.org/bilan-pedagogique</span></div>
+      <div class="voile">
+        <div class="modale">
+          <div class="modale-tete"><i class="bx bx-message-square-edit" style="font-size:22px;color:var(--p)"></i><h4>Avis du chef d'établissement · 1er trimestre</h4><i class="bx bx-x x"></i></div>
+          <div class="modale-corps">
+            <div class="calc" style="line-height:1.5">Phrase d'introduction générée : <i>« Le taux de réussite, qui est de <b>34,08 %</b>, est insuffisant. Il s'explique par : »</i> <a href="#" onclick="return false" style="font-size:12px">modifier</a></div>
+            <span class="lbl">Raisons qui expliquent les résultats</span>
+            <div id="raisons">
+              <div class="raison"><span class="n">1</span><input class="champ" value="le manque d'engouement des élèves pour les études"><i class="bx bx-trash del"></i></div>
+              <div class="raison"><span class="n">2</span><input class="champ" value="le manque de manuels scolaires"><i class="bx bx-trash del"></i></div>
+              <div class="raison"><span class="n">3</span><input class="champ" value="de nombreux élèves vivent seuls ou chez des tuteurs peu présents"><i class="bx bx-trash del"></i></div>
+              <div class="raison"><span class="n">4</span><input class="champ" placeholder="Écrire une autre raison…"><i class="bx bx-trash del"></i></div>
+            </div>
+            <button class="btn leger petit" onclick="ajoutRaison()"><i class="bx bx-plus"></i>Ajouter une raison</button>
+            <span class="lbl" style="margin-top:12px">Suggestions (un clic pour ajouter)</span>
+            <div class="puces">
+              <span class="puce" onclick="ajoutRaison(this.textContent)">+ le faible niveau des élèves admis sans la moyenne requise</span>
+              <span class="puce" onclick="ajoutRaison(this.textContent)">+ les absences répétées des élèves</span>
+              <span class="puce" onclick="ajoutRaison(this.textContent)">+ le retard dans la couverture des programmes</span>
+              <span class="puce" onclick="ajoutRaison(this.textContent)">+ l'insuffisance des équipements pour les travaux pratiques</span>
+              <span class="puce" onclick="ajoutRaison(this.textContent)">+ le suivi insuffisant des parents</span>
+            </div>
+            <span class="lbl">Mesures envisagées <span class="badge b-ok" style="text-transform:none">NOUVEAU</span></span>
+            <div class="raison"><span class="n">1</span><input class="champ" value="organiser des cours de remise à niveau le samedi matin"><i class="bx bx-trash del"></i></div>
+            <div class="raison"><span class="n">2</span><input class="champ" placeholder="Écrire une mesure…"><i class="bx bx-trash del"></i></div>
+          </div>
+          <div class="modale-pied"><span style="margin-right:auto;font-size:12px;color:var(--td)"><i class="bx bx-check" style="color:var(--ok)"></i>Enregistré automatiquement</span><button class="btn sec">Fermer</button><button class="btn"><i class="bx bx-show"></i>Voir dans le document</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>À valider</h4>
+      <ul>
+        <li><b>Une ligne de saisie par raison</b>, comme demandé. Elles sortent en liste à puces dans le Word.</li>
+        <li><b>Suggestions</b> tirées des raisons courantes et de celles déjà écrites les trimestres précédents.</li>
+        <li><b>Mesures envisagées</b> : absentes du modèle, mais c'est ce que l'inspection attend souvent après « les raisons ».</li>
+        <li>Si rien n'est saisi, le cadre reste <b>vide dans le Word</b> et le proviseur peut l'écrire à la main.</li>
+        <li>Sur téléphone, cette fenêtre s'ouvre en plein écran (écran 4).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ÉCRAN 3 ═══════════════ -->
+<section class="ecran" id="e3">
+  <h2>3 · Correction des heures dues <small>Proviseur · Censeur</small></h2>
+  <p class="sous">Un clic sur une valeur « heures dues » de la synthèse montre le détail du calcul et permet de la corriger.</p>
+  <div class="rangee">
+    <div class="navigateur" style="width:900px">
+      <div class="nav-barre"><i></i><i></i><i></i><span>smallapp.org/bilan-pedagogique</span></div>
+      <div class="voile">
+        <div class="modale etroite">
+          <div class="modale-tete"><i class="bx bx-time-five" style="font-size:22px;color:var(--p)"></i><h4>Heures dues · Français (ESG)</h4><i class="bx bx-x x"></i></div>
+          <div class="modale-corps">
+            <span class="lbl" style="margin-top:0">Calcul depuis l'emploi du temps</span>
+            <div class="calc"><table>
+              <tr><td>Heures par semaine, toutes classes (11 classes)</td><td>12 h</td></tr>
+              <tr><td>× semaines de cours dans l'année</td><td>33 sem.</td></tr>
+              <tr><td>− jours fériés tombant sur un cours de Français</td><td>− 36 h</td></tr>
+              <tr class="tot"><td>Heures dues calculées</td><td>360 h</td></tr>
+            </table></div>
+            <span class="lbl">Valeur retenue pour le bilan</span>
+            <div style="display:flex;gap:10px;align-items:center"><input class="champ" value="372" style="width:100px;font-weight:700;color:var(--p)"> h
+              <button class="btn sec petit" style="margin-left:auto"><i class="bx bx-undo"></i>Revenir au calcul (360 h)</button></div>
+            <span class="lbl">Motif de la correction</span>
+            <input class="champ" style="width:100%" value="Heures de rattrapage ajoutées à la demande de l'inspection">
+            <p style="font-size:12px;color:var(--td);margin:12px 0 0"><i class="bx bx-history"></i> Corrigé par <b>le Censeur</b> le 04/12/2026 à 10:12 · visible dans le journal des modifications</p>
+          </div>
+          <div class="modale-pied"><button class="btn sec">Annuler</button><button class="btn">Enregistrer</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>À valider</h4>
+      <ul>
+        <li>Les semaines de cours et les jours fériés se règlent <b>une seule fois par année</b> dans Configuration.</li>
+        <li>Une valeur corrigée apparaît en <span class="corrige">violet</span> dans la grille. On peut toujours <b>revenir au calcul</b>.</li>
+        <li>Si une classe n'a pas d'emploi du temps, la case est marquée <span class="badge b-warn">à saisir</span> au lieu d'afficher 0.</li>
+        <li>Même principe pour les leçons et TP « prévus » : l'enseignant, le surveillant, le censeur et le proviseur peuvent les saisir.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ÉCRAN 4 ═══════════════ -->
+<section class="ecran" id="e4">
+  <h2>4 · Bilan pédagogique, téléphone <small>Proviseur · Censeur</small></h2>
+  <p class="sous">Sur téléphone, chaque ligne de grille devient une fiche. On consulte, on fait une petite correction et on rédige l'avis. Les grosses corrections se font sur ordinateur.</p>
+  <div class="rangee">
+    <div class="tel-col"><div class="telephone"><div class="tel-ecran">
+      <div class="m-haut"><i class="bx bx-arrow-back"></i>Bilan pédagogique<div class="d"><i class="bx bx-dots-vertical-rounded"></i></div></div>
+      <div class="m-corps">
+        <div class="m-selects"><select><option>2026-2027</option></select><select><option>1er trimestre</option></select></div>
+        <div class="m-etapes">
+          <div class="m-etape"><i class="bx bxs-check-circle" style="color:var(--ok)"></i>Notes<span class="v">clôturées</span></div>
+          <div class="m-etape"><i class="bx bxs-error-circle" style="color:var(--warn)"></i>Progressions<span class="v">18 / 22 · <a href="#" onclick="return false">Relancer</a></span></div>
+          <div class="m-etape"><i class="bx bxs-check-circle" style="color:var(--ok)"></i>Absences enseignants<span class="v">saisies</span></div>
+          <div class="m-etape"><i class="bx bxs-error-circle" style="color:var(--warn)"></i>Sanctions de conduite<span class="v">2 classes</span></div>
+          <div class="m-etape"><i class="bx bx-radio-circle" style="color:#a1acb8"></i>Avis du chef d'étab.<span class="v"><a href="#" onclick="return false">Rédiger</a></span></div>
+        </div>
+        <div class="m-acc" ><div class="m-acc-tete" onclick="this.parentNode.classList.toggle('ouvert')"><div><div class="nom">I.1 · Évaluations</div><div class="r">34,08 % de réussite · moy. 9,62</div></div><i class="bx bx-chevron-right chev"></i></div>
+          <div class="m-acc-corps" id="m-eval"></div></div>
+        <div class="m-acc"><div class="m-acc-tete" onclick="this.parentNode.classList.toggle('ouvert')"><div><div class="nom">I.2 · Synthèse</div><div class="r">Heures 35 % · Programmes 31 %</div></div><i class="bx bx-chevron-right chev"></i></div></div>
+        <div class="m-acc"><div class="m-acc-tete" onclick="this.parentNode.classList.toggle('ouvert')"><div><div class="nom">Analyse des données</div><div class="r">2 points en retard</div></div><i class="bx bx-chevron-right chev"></i></div></div>
+      </div>
+      <div class="m-fixe"><button class="btn"><i class="bx bxs-file-doc"></i>Générer le Word</button></div>
+      <div class="m-bas"><a><i class="bx bx-home-circle"></i>Accueil</a><a><i class="bx bx-spreadsheet"></i>Notes</a><a class="on"><i class="bx bx-bar-chart-square"></i>Bilan</a><a><i class="bx bx-grid-alt"></i>Menu</a></div>
+    </div></div><div class="tel-legende">a · Accueil du bilan (ouvrez « Évaluations »)</div></div>
+
+    <div class="tel-col"><div class="telephone"><div class="tel-ecran">
+      <div class="m-haut"><i class="bx bx-arrow-back"></i>Synthèse pédagogique</div>
+      <div class="m-corps">
+        <div class="puces-f"><span>Toutes</span><span class="on">ESG</span><span>ESF</span><span>COME</span><span>ELEQ</span><span>MACO</span></div>
+        <div id="m-synth"></div>
+      </div>
+      <div class="m-bas"><a><i class="bx bx-home-circle"></i>Accueil</a><a><i class="bx bx-spreadsheet"></i>Notes</a><a class="on"><i class="bx bx-bar-chart-square"></i>Bilan</a><a><i class="bx bx-grid-alt"></i>Menu</a></div>
+    </div></div><div class="tel-legende">b · Synthèse en fiches, filtrée par filière</div></div>
+
+    <div class="tel-col"><div class="telephone"><div class="tel-ecran">
+      <div class="m-haut"><i class="bx bx-arrow-back"></i>Synthèse pédagogique</div>
+      <div class="m-corps" id="m-synth2" style="filter:blur(0px)"></div>
+      <div class="sheet-voile"><div class="sheet">
+        <div class="poignee"></div>
+        <h5>Français · ESG</h5><div class="s">Seules les valeurs modifiables sont affichées</div>
+        <span class="lbl" style="margin-top:4px">Heures dues</span>
+        <div class="calc" style="font-size:12px;line-height:1.6">Calcul : 12 h/sem × 33 sem. − 36 h fériés = <b>360 h</b></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><input class="champ m-champ" style="margin:0;width:110px;font-weight:700;color:var(--p)" value="372"><span style="font-size:13px">h</span><button class="btn sec petit" style="margin-left:auto"><i class="bx bx-undo"></i>Revenir au calcul</button></div>
+        <span class="lbl">Prévus pour l'année</span>
+        <div class="pas"><div>Leçons prévues</div><div class="ctl"><button>−</button><b>72</b><button>+</button></div></div>
+        <div class="pas"><div>TP prévus</div><div class="ctl"><button>−</button><b>24</b><button>+</button></div></div>
+        <div style="display:flex;gap:8px;margin-top:14px"><button class="btn sec" style="flex:1;justify-content:center">Annuler</button><button class="btn" style="flex:1;justify-content:center">Enregistrer</button></div>
+      </div></div>
+    </div></div><div class="tel-legende">c · Appui sur ✎ : panneau de correction</div></div>
+
+    <div class="tel-col"><div class="telephone"><div class="tel-ecran" style="background:#fff">
+      <div class="m-haut"><i class="bx bx-x"></i>Avis du chef d'étab.<div class="d"><span style="color:var(--p);font-size:14px">OK</span></div></div>
+      <div class="m-corps" style="background:#fff">
+        <div class="calc" style="font-size:12.5px;line-height:1.5">« Le taux de réussite, qui est de <b>34,08 %</b>, est insuffisant. Il s'explique par : »</div>
+        <span class="lbl">Raisons</span>
+        <input class="champ m-champ" value="le manque d'engouement pour les études">
+        <input class="champ m-champ" value="le manque de manuels scolaires">
+        <input class="champ m-champ" placeholder="Autre raison…">
+        <div class="puces" style="margin-bottom:6px"><span class="puce">+ absences répétées</span><span class="puce">+ retard des programmes</span><span class="puce">+ suivi des parents</span></div>
+        <span class="lbl">Mesures envisagées</span>
+        <input class="champ m-champ" value="cours de remise à niveau le samedi">
+        <input class="champ m-champ" placeholder="Autre mesure…">
+      </div>
+      <div class="m-fixe"><button class="btn"><i class="bx bx-check"></i>Enregistrer l'avis</button></div>
+    </div></div><div class="tel-legende">d · Avis en plein écran</div></div>
+  </div>
+</section>
+
+<!-- ═══════════════ ÉCRAN 5 ═══════════════ -->
+<section class="ecran" id="e5">
+  <h2>5 · Ma progression <small>Enseignant</small></h2>
+  <p class="sous">Nouvelle page de l'espace enseignant. Les prévus se saisissent une fois par an. Après chaque séquence, l'enseignant saisit seulement 4 chiffres par classe.</p>
+  <div class="rangee">
+    <div class="navigateur" style="width:1000px">
+      <div class="nav-barre"><i></i><i></i><i></i><span>smallapp.org/enseignant/progression</span></div>
+      <div class="app court">
+        <aside class="menu" style="width:200px;flex-basis:200px">
+          <div class="marque"><b>B</b>Bulletin</div>
+          <div class="menu-item"><i class="bx bx-home-circle"></i>Accueil</div>
+          <div class="menu-item"><i class="bx bx-edit"></i>Notes</div>
+          <div class="menu-item"><i class="bx bx-group"></i>Mes classes</div>
+          <div class="menu-item actif"><i class="bx bx-trending-up"></i>Ma progression<span class="nouveau">NOUV.</span></div>
+          <div class="menu-item"><i class="bx bx-file"></i>Épreuves</div>
+          <div class="menu-item"><i class="bx bx-calendar"></i>Horaires</div>
+        </aside>
+        <main class="principal">
+          <div class="titre-page"><h3>Ma progression</h3><select><option>Séquence 2 (1er trim.)</option><option>Séquence 1</option></select>
+            <span class="badge b-warn" style="margin-left:auto"><i class="bx bx-time"></i>À rendre avant la clôture de la séquence 2</span></div>
+          <div class="carte">
+            <div class="carte-tete">Réalisé pendant la séquence 2 <span style="font-weight:400;color:var(--td);font-size:12px">· enregistrement automatique</span></div>
+            <div class="grille-wrap" style="border:0;border-radius:0">
+            <table class="grille">
+              <thead>
+                <tr><th class="col1" rowspan="2">Classe · matière</th><th colspan="2">Leçons faites</th><th colspan="2">TP faits</th><th colspan="3" style="background:#f0f1ff">Cumul depuis la rentrée</th><th rowspan="2">État</th></tr>
+                <tr><th>en classe</th><th>dont digitalisées</th><th>en atelier</th><th>dont digitalisés</th><th style="background:#f0f1ff">Leçons</th><th style="background:#f0f1ff">TP</th><th style="background:#f0f1ff">Prévus (année)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="col1">MACO 2 · Dessin technique</td><td><input class="champ" value="7" style="width:54px;text-align:center"></td><td><input class="champ" value="0" style="width:54px;text-align:center"></td><td><input class="champ" value="—" disabled style="width:54px;text-align:center;background:#f7f8fa"></td><td><input class="champ" value="—" disabled style="width:54px;text-align:center;background:#f7f8fa"></td><td>15 / 48</td><td>—</td><td><a href="#" onclick="return false">48 leçons · 0 TP ✎</a></td><td><span class="badge b-ok">Saisi</span></td></tr>
+                <tr><td class="col1">MACO 3 · Dessin technique</td><td><input class="champ" value="6" style="width:54px;text-align:center"></td><td><input class="champ" value="0" style="width:54px;text-align:center"></td><td><input class="champ" value="—" disabled style="width:54px;text-align:center;background:#f7f8fa"></td><td><input class="champ" value="—" disabled style="width:54px;text-align:center;background:#f7f8fa"></td><td>13 / 46</td><td>—</td><td><a href="#" onclick="return false">46 leçons · 0 TP ✎</a></td><td><span class="badge b-ok">Saisi</span></td></tr>
+                <tr><td class="col1">ELEQ 2 · Dessin technique</td><td><input class="champ" placeholder="?" style="width:54px;text-align:center;border-color:var(--warn)"></td><td><input class="champ" placeholder="?" style="width:54px;text-align:center;border-color:var(--warn)"></td><td><input class="champ" placeholder="?" style="width:54px;text-align:center;border-color:var(--warn)"></td><td><input class="champ" placeholder="?" style="width:54px;text-align:center;border-color:var(--warn)"></td><td>5 / 34</td><td>0 / 6</td><td><a href="#" onclick="return false">34 leçons · 6 TP ✎</a></td><td><span class="badge b-warn">À saisir</span></td></tr>
+                <tr><td class="col1">COME 1 · Dessin technique</td><td colspan="4"><span class="badge b-info"><i class="bx bx-info-circle"></i>Saisissez d'abord les prévus de l'année</span></td><td>—</td><td>—</td><td><button class="btn petit">Saisir les prévus</button></td><td><span class="badge b-gris">Prévus manquants</span></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <p class="indice"><i class="bx bx-lock-alt"></i>Après la clôture de la séquence 2, ces chiffres sont verrouillés, comme les notes. Le censeur peut encore les corriger.</p>
+        </main>
+      </div>
+    </div>
+
+    <div class="tel-col"><div class="telephone"><div class="tel-ecran">
+      <div class="m-haut"><i class="bx bx-menu"></i>Ma progression</div>
+      <div class="m-corps">
+        <div class="m-selects"><select><option>Séquence 2 (1er trim.)</option></select></div>
+        <div class="fiche"><div class="h">MACO 2 · Dessin tech.<span class="badge b-ok" style="margin-left:auto">Saisi</span></div><div class="fl"><span class="n">Leçons</span><span class="b"><b style="width:31%;background:var(--warn)"></b><i style="left:36%"></i></span><span class="val">15/48</span><span class="pc">31%</span></div></div>
+        <div class="fiche"><div class="h">MACO 3 · Dessin tech.<span class="badge b-ok" style="margin-left:auto">Saisi</span></div><div class="fl"><span class="n">Leçons</span><span class="b"><b style="width:28%;background:var(--warn)"></b><i style="left:36%"></i></span><span class="val">13/46</span><span class="pc">28%</span></div></div>
+        <div class="fiche" style="border-color:#ffd98a"><div class="h">ELEQ 2 · Dessin tech.<span class="badge b-warn" style="margin-left:auto">À saisir</span></div><div class="fl"><span class="n">Leçons</span><span class="b"><b style="width:15%;background:var(--ko)"></b><i style="left:36%"></i></span><span class="val">5/34</span><span class="pc">15%</span></div></div>
+      </div>
+      <div class="sheet-voile"><div class="sheet">
+        <div class="poignee"></div>
+        <h5>ELEQ 2 · Dessin technique</h5><div class="s">Fait pendant la séquence 2</div>
+        <div class="pas"><div>Leçons faites<small>cumul : 5 / 34</small></div><div class="ctl"><button>−</button><b>4</b><button>+</button></div></div>
+        <div class="pas"><div>dont digitalisées</div><div class="ctl"><button>−</button><b>1</b><button>+</button></div></div>
+        <div class="pas"><div>TP faits<small>cumul : 0 / 6</small></div><div class="ctl"><button>−</button><b>2</b><button>+</button></div></div>
+        <div class="pas" style="border:0"><div>dont digitalisés</div><div class="ctl"><button>−</button><b>0</b><button>+</button></div></div>
+        <button class="btn" style="width:100%;justify-content:center;margin-top:12px;padding:11px">Enregistrer</button>
+      </div></div>
+      <div class="m-bas"><a><i class="bx bx-home-circle"></i>Accueil</a><a><i class="bx bx-edit"></i>Notes</a><a class="on"><i class="bx bx-trending-up"></i>Progression</a><a><i class="bx bx-grid-alt"></i>Menu</a></div>
+    </div></div><div class="tel-legende">Saisie au pouce avec les boutons + / −</div></div>
+
+    <div class="notes">
+      <h4>À valider</h4>
+      <ul>
+        <li>L'enseignant voit <b>seulement ses classes et ses matières</b>, tirées de ses affectations.</li>
+        <li><b>Saisie par séquence</b>. Le bilan additionne les séquences du trimestre.</li>
+        <li>Les <b>prévus de l'année</b> se saisissent ici, ou bien par le surveillant, le censeur ou le proviseur.</li>
+        <li>Une matière sans TP (cours théorique) affiche des cases grisées.</li>
+        <li>Le bouton « Relancer » du bilan envoie une notification aux enseignants qui n'ont pas saisi.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ÉCRAN 6 ═══════════════ -->
+<section class="ecran" id="e6">
+  <h2>6 · Absences des enseignants <small>Censeur · Surveillant · Proviseur</small></h2>
+  <p class="sous">On choisit la date et l'enseignant. L'application affiche ses cours de ce jour, tirés de l'emploi du temps, et il suffit de cocher ceux qu'il a manqués.</p>
+  <div class="rangee">
+    <div class="navigateur" style="width:1000px">
+      <div class="nav-barre"><i></i><i></i><i></i><span>smallapp.org/absences-enseignants</span></div>
+      <div class="app court">
+        <aside class="menu" style="width:200px;flex-basis:200px">
+          <div class="marque"><b>B</b>Bulletin</div>
+          <div class="menu-item"><i class="bx bx-home-circle"></i>Accueil</div>
+          <div class="menu-item"><i class="bx bx-git-branch"></i>Pédagogie</div>
+          <div class="menu-item actif"><i class="bx bx-user-x"></i>Absences enseignants</div>
+          <div class="menu-item"><i class="bx bx-spreadsheet"></i>Notes & discipline</div>
+          <div class="menu-item"><i class="bx bx-bar-chart-square"></i>Bilan pédagogique</div>
+        </aside>
+        <main class="principal">
+          <div class="titre-page"><h3>Absences des enseignants</h3><select><option>1er trimestre</option></select><div class="droite"><button class="btn"><i class="bx bx-plus"></i>Signaler une absence</button></div></div>
+          <div class="carte">
+            <div class="carte-tete">Récapitulatif du trimestre<span style="margin-left:auto;font-weight:400;font-size:12px;color:var(--td)">Trié par taux de présence</span></div>
+            <table class="grille">
+              <thead><tr><th class="col1">Enseignant</th><th>Heures programmées</th><th>Heures d'absence</th><th>dont justifiées</th><th>Taux de présence</th><th></th></tr></thead>
+              <tbody>
+                <tr><td class="col1">MBALLA Jean · Dessin technique</td><td>198</td><td>12</td><td>4</td><td><span class="minibar"><span><b style="width:94%;background:var(--warn)"></b></span>93,9 %</span></td><td><a href="#" onclick="return false">Détail</a></td></tr>
+                <tr><td class="col1">ATANGANA Paul · Machines élect.</td><td>40</td><td>10</td><td>10</td><td><span class="minibar"><span><b style="width:75%;background:var(--ko)"></b></span>75,0 %</span></td><td><a href="#" onclick="return false">Détail</a></td></tr>
+                <tr><td class="col1">NGO BIYONG Marie · Français</td><td>131</td><td>6</td><td>0</td><td><span class="minibar"><span><b style="width:95%;background:var(--ok)"></b></span>95,4 %</span></td><td><a href="#" onclick="return false">Détail</a></td></tr>
+                <tr><td class="col1">FOUDA Eric · Anglais</td><td>131</td><td>0</td><td>0</td><td><span class="minibar"><span><b style="width:100%;background:var(--ok)"></b></span>100 %</span></td><td><a href="#" onclick="return false">Détail</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="carte">
+            <div class="carte-tete">Dernières absences signalées</div>
+            <table class="grille">
+              <thead><tr><th class="col1">Date</th><th style="text-align:left">Enseignant</th><th style="text-align:left">Cours manqués</th><th>Heures</th><th>Motif</th><th>Signalée par</th></tr></thead>
+              <tbody>
+                <tr><td class="col1">Jeu. 04/12</td><td style="text-align:left">MBALLA Jean</td><td style="text-align:left">MACO 2 (8h-10h) · ELEQ 2 (10h-12h)</td><td>4</td><td><span class="badge b-ko">Non justifiée</span></td><td>Surveillant général</td></tr>
+                <tr><td class="col1">Mar. 02/12</td><td style="text-align:left">ATANGANA Paul</td><td style="text-align:left">ELEQ 4 (13h-15h)</td><td>2</td><td><span class="badge b-ok">Justifiée · maladie</span></td><td>Censeur</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="tel-col"><div class="telephone"><div class="tel-ecran" style="background:#fff">
+      <div class="m-haut"><i class="bx bx-x"></i>Signaler une absence</div>
+      <div class="m-corps" style="background:#fff">
+        <span class="lbl" style="margin-top:0">Date</span><input class="champ m-champ" value="Jeudi 04/12/2026">
+        <span class="lbl">Enseignant</span><input class="champ m-champ" value="MBALLA Jean">
+        <span class="lbl">Ses cours ce jour-là (emploi du temps)</span>
+        <div class="cren on"><span class="case"></span><span class="h">8h – 10h</span><span class="m">MACO 2 · Dessin technique</span></div>
+        <div class="cren on"><span class="case"></span><span class="h">10h – 12h</span><span class="m">ELEQ 2 · Dessin technique</span></div>
+        <div class="cren"><span class="case"></span><span class="h">14h – 16h</span><span class="m">MACO 3 · Dessin technique</span></div>
+        <div class="bascule"><span>Absence justifiée</span><span class="inter" style="background:#d9dee3"></span></div>
+        <input class="champ m-champ" placeholder="Motif (facultatif)">
+      </div>
+      <div class="m-fixe"><button class="btn"><i class="bx bx-check"></i>Enregistrer · 4 heures</button></div>
+    </div></div><div class="tel-legende">Saisie rapide dans le couloir</div></div>
+
+    <div class="notes">
+      <h4>À valider</h4>
+      <ul>
+        <li><b>Les cours manqués viennent de l'emploi du temps</b> : pas d'heures à calculer à la main. Une case « autre durée » reste possible.</li>
+        <li><b>Heures faites</b> du bilan = heures programmées à cette date − heures d'absence.</li>
+        <li><b>Taux de présence</b> = heures faites ÷ heures programmées. Il remplace « effectif / effectif en poste ».</li>
+        <li>Accessible au censeur, au surveillant et au proviseur. L'enseignant ne voit pas cette page.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ÉCRAN 7 ═══════════════ -->
+<section class="ecran" id="e7">
+  <h2>7 · Conseil de classe : sanctions <small>Proviseur · Censeur</small></h2>
+  <p class="sous">Nouvel onglet de la page Conseil de classe existante. On y décide les blâmes et avertissements, de travail comme de conduite.</p>
+  <div class="rangee">
+    <div class="navigateur" style="width:1000px">
+      <div class="nav-barre"><i></i><i></i><i></i><span>smallapp.org/conseil-de-classe</span></div>
+      <div class="app court">
+        <main class="principal">
+          <div class="titre-page"><h3>Conseil de classe · MACO 1</h3><select><option>1er trimestre</option></select>
+            <div class="seg" style="margin-left:16px"><button>Synthèse</button><button>Tableau d'honneur</button><button class="on">Sanctions <span class="badge b-ok" style="font-size:9px;padding:0 4px">NOUV.</span></button></div></div>
+          <div class="carte">
+            <table class="grille">
+              <thead><tr><th class="col1">Élève</th><th>Moyenne</th><th>Abs. non just.</th><th>Exclusions</th><th>Travail</th><th>Conduite</th></tr></thead>
+              <tbody>
+                <tr><td class="col1">ABENA Sylvain</td><td>5,88</td><td>2 h</td><td>0</td><td><select><option>Blâme</option><option>Avertissement</option><option>Aucune</option></select> <span class="badge b-info" title="Proposé selon la moyenne">proposé</span></td><td><select><option>Aucune</option><option>Avertissement</option><option>Blâme</option></select></td></tr>
+                <tr><td class="col1">ESSOMBA Rodrigue</td><td>7,40</td><td>18 h</td><td>1</td><td><select><option>Avertissement</option><option>Blâme</option><option>Aucune</option></select> <span class="badge b-info">proposé</span></td><td><select style="border-color:var(--p);color:var(--p);font-weight:600"><option>Blâme</option><option>Avertissement</option><option>Aucune</option></select></td></tr>
+                <tr><td class="col1">MVONDO Cédric</td><td>9,12</td><td>8 h</td><td>0</td><td><select><option>Aucune</option><option>Avertissement</option><option>Blâme</option></select></td><td><select><option>Aucune</option><option>Avertissement</option><option>Blâme</option></select></td></tr>
+                <tr><td class="col1">NKOLO Brice</td><td>11,30</td><td>0 h</td><td>0</td><td><select><option>Aucune</option></select></td><td><select><option>Aucune</option></select></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px"><span style="margin-right:auto;font-size:12px;color:var(--td)"><i class="bx bx-info-circle"></i> Ces décisions remplissent les colonnes B.T, AV.T, B.C et AV.C du bilan.</span><button class="btn"><i class="bx bx-check-double"></i>Valider les sanctions</button></div>
+        </main>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>À valider</h4>
+      <ul>
+        <li><b>Travail</b> : proposé automatiquement (moins de 6 : blâme, de 6 à 8 : avertissement), puis confirmé ou changé par le conseil.</li>
+        <li><b>Conduite</b> : décidée par le conseil. Les absences et les exclusions sont affichées pour aider à décider.</li>
+        <li>Tant que les sanctions d'une classe ne sont pas validées, l'étape « Sanctions de conduite » du bilan reste orange.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ÉCRAN 8 ═══════════════ -->
+<section class="ecran" id="e8">
+  <h2>8 · Configuration : filières <small>Proviseur</small></h2>
+  <p class="sous">Réglé une seule fois. Les filières permettent les sous-totaux de la synthèse (ESF, COME, ELEQ, MACO, INDUS).</p>
+  <div class="rangee">
+    <div class="navigateur" style="width:1000px">
+      <div class="nav-barre"><i></i><i></i><i></i><span>smallapp.org/configuration</span></div>
+      <div class="app court">
+        <main class="principal">
+          <div class="titre-page"><h3>Configuration</h3>
+            <div class="seg" style="margin-left:16px"><button>Établissement</button><button>Bulletins</button><button class="on">Filières <span class="badge b-ok" style="font-size:9px;padding:0 4px">NOUV.</span></button><button>Calendrier</button></div></div>
+          <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:16px">
+            <div class="carte">
+              <div class="carte-tete">Filières et classes<button class="btn petit" style="margin-left:auto"><i class="bx bx-plus"></i>Filière</button></div>
+              <table class="grille">
+                <thead><tr><th class="col1">Filière</th><th>Regroupée dans</th><th style="text-align:left">Classes</th></tr></thead>
+                <tbody>
+                  <tr><td class="col1">ESF · Économie sociale et familiale</td><td>—</td><td style="text-align:left"><span class="badge b-p">ESF 1</span> <span class="badge b-p">ESF 2</span> <span class="badge b-p">ESF 3</span> <span class="badge b-p">ESF 4</span></td></tr>
+                  <tr><td class="col1">COME · Couture</td><td><select><option>INDUS</option></select></td><td style="text-align:left"><span class="badge b-p">COME 1</span> <span class="badge b-p">COME 2</span> <span class="badge b-p">COME 3</span> <span class="badge b-p">COME 4</span></td></tr>
+                  <tr><td class="col1">ELEQ · Électricité</td><td><select><option>INDUS</option></select></td><td style="text-align:left"><span class="badge b-p">ELEQ 1</span> <span class="badge b-p">ELEQ 2</span> <span class="badge b-p">ELEQ 3</span> <span class="badge b-p">ELEQ 4</span></td></tr>
+                  <tr><td class="col1">MACO · Maçonnerie</td><td><select><option>INDUS</option></select></td><td style="text-align:left"><span class="badge b-p">MACO 1</span> <span class="badge b-p">MACO 2</span> <span class="badge b-p">MACO 3</span> <span class="badge b-p">MACO 4</span></td></tr>
+                </tbody>
+              </table>
+              <p class="indice" style="padding:10px 14px;margin:0"><i class="bx bx-bulb"></i>Proposition automatique : les classes dont le nom commence par le code de la filière y sont rattachées. Il suffit de vérifier.</p>
+            </div>
+            <div class="carte">
+              <div class="carte-tete">Type des matières</div>
+              <table class="grille">
+                <thead><tr><th class="col1">Matière</th><th>Type</th></tr></thead>
+                <tbody>
+                  <tr><td class="col1">Français</td><td><div class="seg"><button class="on">Générale</button><button>Professionnelle</button></div></td></tr>
+                  <tr><td class="col1">Mathématiques</td><td><div class="seg"><button class="on">Générale</button><button>Professionnelle</button></div></td></tr>
+                  <tr><td class="col1">Dessin technique</td><td><div class="seg"><button>Générale</button><button class="on">Professionnelle</button></div></td></tr>
+                  <tr><td class="col1">Couture</td><td><div class="seg"><button>Générale</button><button class="on">Professionnelle</button></div></td></tr>
+                </tbody>
+              </table>
+              <p class="indice" style="padding:10px 14px;margin:0"><i class="bx bx-info-circle"></i>Les matières générales sont regroupées dans « ESG » pour toutes les classes.</p>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <div class="notes">
+      <h4>À valider</h4>
+      <ul>
+        <li>Un <b>lycée d'enseignement général sans filière</b> ne remplit rien : la synthèse sort en une seule liste, sans sous-totaux.</li>
+        <li>L'onglet <b>Calendrier</b> contient les semaines de cours et les jours fériés qui servent au calcul des heures dues.</li>
+        <li>Une matière enseignée dans deux filières (par exemple Dessin technique en COME et en MACO) apparaît sur une ligne dans chaque filière, comme dans le modèle.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ÉCRAN 9 ═══════════════ -->
+<section class="ecran" id="e9" style="padding-bottom:50px">
+  <h2>9 · Document Word généré <small>Résultat</small></h2>
+  <p class="sous">Même structure que le modèle de Bakoa, en paysage. Les ajouts sont encadrés en vert.</p>
+  <div class="rangee">
+    <div class="pages">
+      <div><div class="pagew">
+        <div style="display:flex;justify-content:space-between"><div style="width:35%"><div class="lg"></div><div class="lg"></div><div class="lg"></div></div><div style="width:40px;height:40px;border-radius:50%;background:#e3e5ea"></div><div style="width:35%"><div class="lg"></div><div class="lg"></div><div class="lg"></div></div></div>
+        <h6 style="margin-top:18px">ANNÉE SCOLAIRE 2026 – 2027</h6>
+        <h6>BILAN DES ACTIVITÉS PÉDAGOGIQUES DU 1er TRIMESTRE</h6>
+        <div class="lg" style="width:70%;margin:6px auto"></div>
+        <div style="position:absolute;right:20px;bottom:24px;font-style:italic">Le Proviseur</div>
+        <span class="num">1</span></div><div class="pages-leg">Page de garde (en-tête de l'établissement)</div></div>
+
+      <div><div class="pagew">
+        <h6>I.1 ÉVALUATIONS DU 1er TRIMESTRE</h6>
+        <div class="tb"></div>
+        <div style="margin-top:6px;font-weight:700">Commentaire des résultats</div>
+        <div class="lg"></div><div class="lg"></div><div class="lg" style="width:80%"></div>
+        <div style="display:flex;gap:3px;align-items:flex-end;height:30px;margin-top:6px">
+          <b style="width:14px;height:40%;background:#696cff"></b><b style="width:14px;height:60%;background:#696cff"></b><b style="width:14px;height:100%;background:#696cff"></b><b style="width:14px;height:36%;background:#696cff"></b><b style="width:14px;height:50%;background:#696cff"></b><b style="width:14px;height:28%;background:#696cff"></b><b style="width:14px;height:41%;background:#696cff"></b><b style="width:14px;height:13%;background:#696cff"></b></div>
+        <div class="nouv" style="left:10px;right:10px;bottom:12px;height:40px"><span>Graphique</span></div>
+        <span class="num">2</span></div><div class="pages-leg">Tableau calculé automatiquement, commentaire et graphique de réussite par classe</div></div>
+
+      <div><div class="pagew">
+        <h6>I.2 FICHE DE SYNTHÈSE DE SUIVI PÉDAGOGIQUE</h6>
+        <div class="tb" style="height:150px;background:repeating-linear-gradient(#fff 0 6px,#eef0f3 6px 7px),#fff"></div>
+        <div class="nouv" style="right:12px;top:28px;width:46px;height:154px"><span>Présence %</span></div>
+        <span class="num">3-4</span></div><div class="pages-leg">Synthèse par filière, avec un vrai taux de présence des enseignants</div></div>
+
+      <div><div class="pagew">
+        <div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid #9aa3ad;height:150px">
+          <div style="border-right:1px solid #9aa3ad;padding:4px"><b>Analyse des données</b><div class="lg"></div><div class="lg"></div><div class="lg"></div><div class="lg"></div><div class="lg"></div><div class="lg"></div></div>
+          <div style="padding:4px"><b>Avis du chef d'établissement</b><div class="lg"></div><div class="lg" style="width:80%"></div><div class="lg" style="width:85%"></div><div style="margin-top:8px"><b>Mesures envisagées</b></div><div class="lg" style="width:70%"></div></div>
+        </div>
+        <div class="nouv" style="left:16px;top:26px;width:130px;height:24px"><span>Comparé à l'attendu</span></div>
+        <div class="nouv" style="right:16px;top:100px;width:130px;height:30px"><span>Mesures</span></div>
+        <div style="display:flex;justify-content:space-between;margin-top:10px;font-style:italic"><span>Le Censeur</span><span>Le Proviseur</span></div>
+        <span class="num">5</span></div><div class="pages-leg">Analyse, avis (vide si non rempli) et signatures</div></div>
+    </div>
+    <div class="notes">
+      <h4>À valider</h4>
+      <ul>
+        <li>Format <b>Word (.docx)</b> modifiable, et <b>PDF</b> pour l'envoi.</li>
+        <li>Le signataire de l'analyse est réglable : Censeur, Surveillant général ou Chargé de la pédagogie.</li>
+        <li>Le même écran produira plus tard le <b>bilan annuel</b>, qui cumule les 3 trimestres.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ───────── Données de démonstration (CETIC de Bakoa, T1) ───────── */
+const CLASSES = [ // classe, niveau, inscrits G,F, présents G,F, moyens G,F, moyGen, PN, DN, BT, AVT, BC, AVC
+ ['E.S.F 1','I',0,18,0,18,0,8,10.04,14.50,6.21,0,0,0,0],['COME 1','I',0,10,0,10,0,6,10.40,13.68,5.57,0,0,2,0],
+ ['ELEQ 1','I',3,0,3,0,3,0,13.21,15.11,11.52,0,0,1,0],['MACO 1','I',12,3,11,3,5,0,9.39,13.26,5.88,1,1,1,0],
+ ['COME 2','II',0,8,0,8,0,4,10.76,14.24,6.70,0,0,0,0],['E.S.F 2','II',2,12,2,12,0,5,10.52,14.92,7.78,0,0,2,0],
+ ['ELEQ 2','II',5,0,5,0,2,0,9.84,12.40,6.54,0,1,0,0],['MACO 2','II',21,0,21,0,6,0,9.18,16.13,6.30,0,2,0,0],
+ ['E.S.F 3','III',7,15,7,15,3,6,9.59,13.00,5.00,0,0,2,0],['COME 3','III',1,7,1,7,0,4,10.29,11.56,8.88,0,0,0,0],
+ ['ELEQ 3','III',2,1,2,1,0,0,8.80,9.86,8.21,0,0,0,0],['MACO 3','III',15,1,14,1,1,1,8.25,12.07,6.41,1,1,0,0],
+ ['E.S.F 4','IV',1,11,1,11,0,4,8.81,11.58,7.96,0,0,0,0],['COME 4','IV',0,2,0,2,0,0,8.94,9.40,8.50,0,0,0,0],
+ ['ELEQ 4','IV',10,0,10,0,1,0,7.86,11.07,5.05,1,0,3,0],['MACO 4','IV',14,0,14,0,2,0,7.98,10.72,6.29,1,1,3,1]];
+const SEM_ANNEE=33, SEM_FAITES=12, ATTENDU=SEM_FAITES/SEM_ANNEE;
+// libellé, heures dues, abs h, leçP, leçF, ldigP, ldigF, tpP, tpF, tdigP, tdigF, composés, moy≥10, nb ens, corrigé?
+const FILIERES = [
+ {code:'ESG',nom:'Enseignement général',lignes:[
+  ['Français',372,6,72,24,0,0,24,2,0,0,180,24,2,1],['Anglais',360,0,64,36,0,0,24,2,0,0,180,12,1],
+  ['Mathématiques',325,4,58,21,5,0,0,0,0,0,179,19,2],['Sciences physiques',200,2,45,20,10,0,0,0,0,0,113,32,2],
+  ['Histoire',144,0,55,15,4,0,0,0,0,0,65,31,1],['Géographie',144,2,44,11,5,0,0,0,0,0,65,40,1],
+  ['ECM',144,0,48,14,2,0,0,0,0,0,180,100,1],['Informatique',124,0,66,18,30,5,49,9,0,0,113,35,2],
+  ['EPS',176,0,37,11,22,2,26,2,9,0,175,149,2]]},
+ {code:'ESF',nom:'Économie sociale et familiale',lignes:[
+  ['Techniques culinaires',480,4,67,31,5,1,53,22,5,1,65,64,4],['Nutrition',120,0,46,25,0,0,46,25,0,0,65,44,4],
+  ['Puériculture / gérontologie',480,2,66,33,10,3,48,25,10,3,65,34,4],['Hygiène',120,0,46,20,0,0,0,0,0,0,65,20,4]]},
+ {code:'COME',nom:'Couture',grp:'INDUS',lignes:[
+  ['Dessin de mode',242,0,75,32,5,2,75,42,5,1,28,24,4],['Couture',660,6,65,24,5,1,65,24,3,0,28,24,4],
+  ['Coupe',396,0,72,25,3,0,72,25,5,2,27,17,4]]},
+ {code:'ELEQ',nom:'Électricité',grp:'INDUS',lignes:[
+  ['Schéma',132,0,33,10,5,1,0,0,0,0,13,4,3],['Circuits électriques',110,8,30,4,7,0,0,0,0,0,8,4,2],
+  ['Machines électriques',110,10,36,14,4,0,0,0,0,0,13,1,2],['Installation résidentielle',330,0,0,0,6,2,42,16,0,0,8,8,3]]},
+ {code:'MACO',nom:'Maçonnerie',grp:'INDUS',lignes:[
+  ['Devis et estimation',144,0,66,19,0,0,0,0,0,0,54,40,3],['Exécution du coffrage',120,0,0,0,0,0,8,4,3,0,30,24,3],
+  ['Dessin technique',552,12,48,15,1,0,0,0,0,0,21,13,3]]}];
+
+const f2=n=>n.toFixed(2).replace('.',','), f1=n=>n.toFixed(1).replace('.',','), pc=(a,b)=>b?a/b*100:0;
+const couleur=r=> r>=0.9?'var(--ok)':r>=0.7?'var(--warn)':'var(--ko)';
+function basc(t){t.parentNode.classList.toggle('ouvert')}
+
+/* ───────── I.1 Évaluations ───────── */
+function sommeEval(rows){
+  const s={iG:0,iF:0,pG:0,pF:0,mG:0,mF:0,bt:0,avt:0,bc:0,avc:0,pn:0,dn:99,somMoy:0};
+  rows.forEach(r=>{s.iG+=r[2];s.iF+=r[3];s.pG+=r[4];s.pF+=r[5];s.mG+=r[6];s.mF+=r[7];
+    s.pn=Math.max(s.pn,r[9]);s.dn=Math.min(s.dn,r[10]);s.somMoy+=r[8]*(r[4]+r[5]);s.bt+=r[11];s.avt+=r[12];s.bc+=r[13];s.avc+=r[14]});
+  s.moy=s.somMoy/(s.pG+s.pF);return s}
+function ligneEval(nom,s,cls){
+  const p=s.pG+s.pF,m=s.mG+s.mF,t=pc(m,p);
+  const pcG=s.pG?f2(pc(s.mG,s.pG)):'—',pcF=s.pF?f2(pc(s.mF,s.pF)):'—';
+  return `<tr class="${cls||''}"><td class="col1">${nom}</td><td>${s.iG}</td><td>${s.iF}</td><td><b>${s.iG+s.iF}</b></td><td>${s.pG}</td><td>${s.pF}</td><td><b>${p}</b></td>
+  <td>${s.mG}</td><td>${s.mF}</td><td><b>${m}</b></td><td>${s.pG-s.mG}</td><td>${s.pF-s.mF}</td><td><b>${p-m}</b></td>
+  <td>${pcG}</td><td>${pcF}</td><td><b style="color:${t>=50?'#4ea51f':t>=35?'#c98700':'#e02c0b'}">${f2(t)}</b></td>
+  <td><b>${f2(s.moy)}</b></td><td>${f2(s.pn)}</td><td>${f2(s.dn)}</td><td>${s.bt}</td><td>${s.avt}</td><td>${s.bc}</td><td>${s.avc}</td></tr>`}
+let html=`<thead><tr><th class="col1" rowspan="3">Classe</th><th colspan="3" rowspan="2">Inscrits</th><th colspan="3" rowspan="2">Présents</th><th colspan="6">Nombre de</th><th colspan="3" rowspan="2">% réussite</th><th rowspan="3">Moy. gén.</th><th rowspan="3">P.N</th><th rowspan="3">D.N</th><th colspan="2" rowspan="2">Travail</th><th colspan="2" rowspan="2">Conduite</th></tr>
+<tr><th colspan="3">Moyens</th><th colspan="3">Sous-moyens</th></tr>
+<tr>${'<th>G</th><th>F</th><th>T</th>'.repeat(5)}<th>B.T</th><th>AV.T</th><th>B.C</th><th>AV.C</th></tr></thead><tbody>`;
+['I','II','III','IV'].forEach(n=>{const rs=CLASSES.filter(r=>r[1]===n);rs.forEach(r=>html+=ligneEval(r[0],sommeEval([r])));html+=ligneEval('Total niveau '+n,sommeEval(rs),'sous')});
+const TG=sommeEval(CLASSES);html+=ligneEval('TOTAL GÉNÉRAL',TG,'grand')+'</tbody>';
+document.getElementById('t-eval').innerHTML=html;
+const P=TG.pG+TG.pF,M=TG.mG+TG.mF,I=TG.iG+TG.iF,TX=pc(M,P);
+const meilleure=CLASSES.map(r=>[r[0],pc(r[6]+r[7],r[4]+r[5])]).sort((a,b)=>b[1]-a[1]);
+document.getElementById('res-eval').innerHTML=`<span><b>${I}</b> inscrits</span><span><b>${f2(TX)} %</b> de réussite</span><span>moy. gén. <b>${f2(TG.moy)}</b></span><span>filles <b>${f1(pc(TG.mF,TG.pF))} %</b> · garçons <b>${f1(pc(TG.mG,TG.pG))} %</b></span>`;
+document.getElementById('kpis-eval').innerHTML=[
+ ['Inscrits / présents',`${I} / ${P}`,`${I-P} absents aux évaluations`],
+ ['Taux de réussite',f2(TX)+' %',`${M} élèves ont 10/20 ou plus`],
+ ['Filles / garçons',`${f1(pc(TG.mF,TG.pF))} % / ${f1(pc(TG.mG,TG.pG))} %`,`écart de ${f1(pc(TG.mF,TG.pF)-pc(TG.mG,TG.pG))} points`],
+ ['Moyenne générale',f2(TG.moy)+'/20',`de ${f2(TG.dn)} à ${f2(TG.pn)}`],
+ ['Classes extrêmes',`${meilleure[0][0]} · ${meilleure[meilleure.length-1][0]}`,`${f1(meilleure[0][1])} % · ${f1(meilleure[meilleure.length-1][1])} %`]
+].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join('');
+
+/* Commentaire : 2 styles × 2 formulations (tranche « résultats faibles ») */
+const d={I,P,M,TX:f2(TX),fM:TG.mF,fP:TG.pF,fT:f2(pc(TG.mF,TG.pF)),gM:TG.mG,gP:TG.pG,gT:f2(pc(TG.mG,TG.pG)),moy:f2(TG.moy),pn:f2(TG.pn),dn:f2(TG.dn),
+  best:meilleure[0][0],bestT:f1(meilleure[0][1]),worst:meilleure[meilleure.length-1][0],worstT:f1(meilleure[meilleure.length-1][1])};
+const COMM={courant:[
+ `Sur <b>${d.I}</b> élèves inscrits, <b>${d.P}</b> ont composé et <b>${d.M}</b> ont obtenu la moyenne, soit un taux de réussite de <b>${d.TX} %</b>. Les filles réussissent mieux que les garçons : <b>${d.fM}</b> filles sur ${d.fP} ont la moyenne (<b>${d.fT} %</b>), contre <b>${d.gM}</b> garçons sur ${d.gP} (<b>${d.gT} %</b>). La meilleure moyenne est de <b>${d.pn}/20</b> ; elle revient à l'élève <b>AMANG MARTIN GEOVANI</b> (MACO 2). La plus faible est de <b>${d.dn}/20</b>, en ESF 3 (élève <b>BELINGA Rose</b>). La classe qui réussit le mieux est <b>${d.best}</b> (${d.bestT} %), celle qui réussit le moins est <b>${d.worst}</b> (${d.worstT} %). La moyenne générale de l'établissement est de <b>${d.moy}/20</b>, en dessous de 10.`,
+ `Ce trimestre, <b>${d.TX} %</b> des élèves ont la moyenne : <b>${d.M}</b> élèves sur les <b>${d.P}</b> qui ont composé (pour ${d.I} inscrits). Chez les filles, ${d.fM} sur ${d.fP} ont la moyenne (<b>${d.fT} %</b>) ; chez les garçons, ${d.gM} sur ${d.gP} (<b>${d.gT} %</b>). La moyenne générale est de <b>${d.moy}/20</b>. Les notes vont de <b>${d.dn}/20</b> (BELINGA Rose, ESF 3) à <b>${d.pn}/20</b> (AMANG MARTIN GEOVANI, MACO 2). <b>${d.best}</b> est la classe la plus performante (${d.bestT} %), tandis que <b>${d.worst}</b> n'a aucun élève au-dessus de la moyenne.`],
+soutenu:[
+ `Il ressort de l'examen des résultats du premier trimestre que, sur <b>${d.I}</b> élèves régulièrement inscrits, <b>${d.P}</b> ont pris part aux évaluations. Parmi eux, <b>${d.M}</b> ont obtenu une moyenne supérieure ou égale à 10/20, soit un taux de réussite de <b>${d.TX} %</b>, résultat qui demeure en deçà des attentes. Les filles se distinguent avec un taux de <b>${d.fT} %</b> (${d.fM} sur ${d.fP}), contre <b>${d.gT} %</b> chez les garçons (${d.gM} sur ${d.gP}). La meilleure moyenne, <b>${d.pn}/20</b>, est l'œuvre de l'élève <b>AMANG MARTIN GEOVANI</b> (MACO 2), tandis que la plus faible, <b>${d.dn}/20</b>, revient à l'élève <b>BELINGA Rose</b> (ESF 3). La moyenne générale de l'établissement s'établit à <b>${d.moy}/20</b>.`,
+ `Au terme du premier trimestre, le taux de réussite de l'établissement s'établit à <b>${d.TX} %</b>, soit <b>${d.M}</b> élèves ayant atteint ou dépassé la moyenne sur les <b>${d.P}</b> présents aux évaluations, pour un effectif de ${d.I} inscrits. Il convient de relever l'écart sensible entre les filles (<b>${d.fT} %</b>) et les garçons (<b>${d.gT} %</b>). Si la classe de <b>${d.best}</b> se démarque avec ${d.bestT} % de réussite, celle de <b>${d.worst}</b> appelle une attention particulière. Les moyennes s'échelonnent de <b>${d.dn}/20</b> (BELINGA Rose, ESF 3) à <b>${d.pn}/20</b> (AMANG MARTIN GEOVANI, MACO 2), pour une moyenne générale de <b>${d.moy}/20</b>, qui reste en deçà du seuil de 10/20.`]};
+let style='courant',form=0;
+function majComm(){document.getElementById('comm').innerHTML=COMM[style][form]}
+document.querySelectorAll('#seg-style button').forEach(b=>b.onclick=()=>{style=b.dataset.v;document.querySelectorAll('#seg-style button').forEach(x=>x.classList.toggle('on',x===b));majComm()});
+document.querySelectorAll('#seg-form button').forEach(b=>b.onclick=()=>{form=+b.dataset.v;document.querySelectorAll('#seg-form button').forEach(x=>x.classList.toggle('on',x===b));majComm()});
+majComm();
+
+/* ───────── I.2 Synthèse ───────── */
+function calc(l){const prog=Math.round(l[1]*ATTENDU),faites=prog-l[2];
+  return {nom:l[0],dues:l[1],prog,faites,abs:l[2],lp:l[3],lf:l[4],ldp:l[5],ldf:l[6],tp:l[7],tf:l[8],tdp:l[9],tdf:l[10],comp:l[11],moy:l[12],ens:l[13],corr:l[14]}}
+function somme(rs){const s={dues:0,prog:0,faites:0,abs:0,lp:0,lf:0,ldp:0,ldf:0,tp:0,tf:0,tdp:0,tdf:0,comp:0,moy:0,ens:0};rs.forEach(r=>{for(const k in s)s[k]+=r[k]});return s}
+function bar(v,tot){if(!tot)return '<span style="color:#c3cad3">—</span>';const t=v/tot,r=t/ATTENDU;return `<b style="color:${r>=0.9?'#4ea51f':r>=0.7?'#c98700':'#e02c0b'}">${Math.round(t*100)} %</b>`}
+function ligneSynth(r,cls,nom,reussite){
+  const pres=r.prog?r.faites/r.prog*100:100;
+  return `<tr class="${cls||''}"><td class="col1">${nom||r.nom}</td>
+  <td class="${cls?'':'cliquable'}" ${cls?'':'onclick="location.hash=\'e3\'"'}>${r.corr?`<span class="corrige" title="Corrigé à la main (calcul : 360)">${r.dues}</span>`:r.dues}</td><td>${r.faites}</td><td>${bar(r.faites,r.dues)}</td>
+  <td>${r.lp}</td><td>${r.lf}</td><td>${bar(r.lf,r.lp)}</td><td>${r.ldp}</td><td>${r.ldf}</td>
+  <td>${r.tp}</td><td>${r.tf}</td><td>${bar(r.tf,r.tp)}</td><td>${r.tdp}</td><td>${r.tdf}</td>
+  <td>${reussite===false?'—':r.comp}</td><td>${reussite===false?'—':r.moy}</td><td>${reussite===false?'—':'<b>'+f1(pc(r.moy,r.comp))+'</b>'}</td>
+  <td>${r.ens}</td><td>${r.abs}</td><td><b style="color:${pres>=97?'#4ea51f':pres>=90?'#c98700':'#e02c0b'}">${f1(pres)}</b></td></tr>`}
+let sh=`<thead><tr><th class="col1" rowspan="2">Discipline / spécialité</th><th colspan="3">Couverture des heures</th><th colspan="5">Couverture des programmes (leçons)</th><th colspan="5">Réalisation des TP</th><th colspan="3">Réussite des élèves</th><th colspan="3">Assiduité des enseignants</th></tr>
+<tr><th>Dues (année)</th><th>Faites</th><th>Taux</th><th>Prévu</th><th>Fait</th><th>Taux</th><th>Digit. prévu</th><th>Digit. fait</th><th>Prévu</th><th>Fait</th><th>Taux</th><th>Digit. prévu</th><th>Digit. fait</th><th>Ont composé</th><th>Moy ≥ 10</th><th>%</th><th>Enseignants</th><th>H. d'absence</th><th>% présence</th></tr></thead><tbody>`;
+const TOT={},toutes=[];let indus=[];
+FILIERES.forEach(f=>{sh+=`<tr class="groupe"><td class="col1" colspan="1">${f.code} · ${f.nom}</td><td colspan="19"></td></tr>`;
+  const rs=f.lignes.map(calc);rs.forEach(r=>sh+=ligneSynth(r));TOT[f.code]=somme(rs);toutes.push(...rs);if(f.grp)indus.push(...rs);
+  sh+=ligneSynth(TOT[f.code],'sous','TOTAL '+f.code,false)});
+const TI=somme(indus),TE=somme(toutes);
+sh+=ligneSynth(TI,'regroup','TOTAL INDUS (COME + ELEQ + MACO)',false)+ligneSynth(TE,'grand',"TOTAL DE L'ÉTABLISSEMENT",false)+'</tbody>';
+document.getElementById('t-synth').innerHTML=sh;
+document.getElementById('attendu-txt').textContent=Math.round(ATTENDU*100)+' %';
+const tH=TE.faites/TE.dues,tL=TE.lf/TE.lp,tLD=TE.ldf/TE.ldp,tT=TE.tf/TE.tp,tTD=TE.tdf/TE.tdp,tPres=TE.faites/TE.prog;
+const nbRetard=toutes.filter(r=>r.lp&&(r.lf/r.lp)/ATTENDU<0.7).length;
+document.getElementById('res-synth').innerHTML=`<span>heures <b>${Math.round(tH*100)} %</b></span><span>programmes <b>${Math.round(tL*100)} %</b></span><span>TP <b>${Math.round(tT*100)} %</b></span><span>présence <b>${f1(tPres*100)} %</b></span><span style="color:#c98700"><i class="bx bxs-error-circle"></i> <b style="color:#c98700">${nbRetard}</b> disciplines en retard</span>`;
+
+/* ───────── Analyse ───────── */
+function appr(t,ref){const r=t/ref;return r>=0.9?['b-ok','Dans les temps']:r>=0.7?['b-warn','Léger retard']:['b-ko','Retard important']}
+const IND=[
+ ['bx-time-five','Couverture des heures',tH,ATTENDU,`Le taux de couverture des heures d'enseignement est de <b>${f2(tH*100)} %</b>. À la fin du 1er trimestre, on attend environ <b>${Math.round(ATTENDU*100)} %</b> : le volume horaire est globalement respecté. Les <b>${TE.abs} heures</b> d'absence des enseignants expliquent l'essentiel de l'écart.`],
+ ['bx-book-open','Couverture des programmes',tL,ATTENDU,`Le taux de couverture des programmes est de <b>${f2(tL*100)} %</b> pour <b>${Math.round(ATTENDU*100)} %</b> attendus. Les heures sont faites, mais les leçons n'avancent pas au même rythme. <b>${nbRetard}</b> disciplines sont en retard important.`],
+ ['bx-wrench','Réalisation des TP en présentiel',tT,ATTENDU,`Le taux de réalisation des TP est de <b>${f2(tT*100)} %</b>, ${tT>=ATTENDU*0.9?'conforme au calendrier : un bon point pour les filières professionnelles.':'en dessous de ce qui est attendu à cette date.'}`],
+ ['bx-laptop','Leçons digitalisées',tLD,0.5,`Seulement <b>${f2(tLD*100)} %</b> des leçons digitalisées prévues ont été faites (${TE.ldf} sur ${TE.ldp}). Ce point est à améliorer, en commençant par l'informatique et les sciences physiques.`],
+ ['bx-desktop','TP digitalisés',tTD,0.5,`Le taux de réalisation des TP digitalisés est de <b>${f2(tTD*100)} %</b> (${TE.tdf} sur ${TE.tdp}). Il est à améliorer.`],
+ ['bx-user-check','Assiduité des enseignants',tPres,1,`Le taux de présence des enseignants est de <b>${f2(tPres*100)} %</b> (${TE.abs} heures d'absence sur ${TE.prog} heures programmées). Deux enseignants concentrent plus de la moitié des absences.`]];
+document.getElementById('ana').innerHTML=IND.map((x,i)=>{const ref=x[3],[bc,bl]=appr(x[2],ref);const w=Math.min(100,x[2]*100);
+ return `<div class="ind"><div class="h"><i class="bx ${x[0]}" style="font-size:18px;color:var(--p)"></i>${i+1}. ${x[1]}<span class="badge ${bc}">${bl}</span></div>
+ <div class="jauge"><b style="width:${w}%;background:${couleur(x[2]/ref)}"></b><i style="left:${ref*100}%" title="Attendu"></i></div>
+ <div class="jauge-l"><span>Réalisé : <b>${f1(x[2]*100)} %</b></span><span>${ref===1?'Objectif : 100 %':ref===0.5?'Objectif de l’année : 50 %':'Attendu à cette date : '+Math.round(ref*100)+' %'}</span></div>
+ <p class="editable" contenteditable="true">${x[4]}</p></div>`}).join('');
+const pire=toutes.filter(r=>r.lp).map(r=>[r.nom,(r.lf/r.lp)/ATTENDU]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+const faibleR=toutes.filter(r=>r.comp>=20).map(r=>[r.nom,pc(r.moy,r.comp)]).sort((a,b)=>a[1]-b[1]).slice(0,3);
+document.getElementById('vigil').innerHTML=`<h5><i class="bx bx-error" style="color:var(--warn)"></i> Points de vigilance (repérés automatiquement)</h5><ul>
+<li>Programmes les plus en retard : ${pire.map(p=>`<b>${p[0]}</b> (${Math.round(p[1]*ATTENDU*100)} %)`).join(', ')}.</li>
+<li>Taux de réussite les plus faibles : ${faibleR.map(p=>`<b>${p[0]}</b> (${f1(p[1])} %)`).join(', ')}. Les heures y sont pourtant faites : la difficulté porte sur les apprentissages, pas sur le temps de cours.</li>
+<li>Machines électriques : <b>10 h d'absence</b> sur 40 programmées et seulement 1 élève sur 13 a la moyenne.</li></ul>`;
+const bad=IND.filter(x=>x[2]/x[3]<0.7).length;
+document.getElementById('res-ana').innerHTML=`<span><b>6</b> indicateurs</span><span><b style="color:#4ea51f">${IND.filter(x=>x[2]/x[3]>=0.9).length}</b> dans les temps</span><span><b style="color:#e02c0b">${bad}</b> à améliorer</span><span><b>3</b> points de vigilance</span>`;
+
+/* ───────── Téléphone ───────── */
+function ficheS(r,tot){const fl=(n,v,t)=>{if(!t)return `<div class="fl"><span class="n">${n}</span><span style="color:#c3cad3;font-size:12px">sans objet</span><span></span><span></span></div>`;const x=v/t;return `<div class="fl"><span class="n">${n}</span><span class="b"><b style="width:${Math.min(100,x*100)}%;background:${couleur(x/ATTENDU)}"></b><i style="left:${ATTENDU*100}%"></i></span><span class="val">${v}/${t}</span><span class="pc">${Math.round(x*100)}%</span></div>`};
+ return `<div class="fiche${tot?' total':''}"><div class="h">${tot||r.nom}${tot?'':'<i class="bx bx-edit-alt"></i>'}</div>${fl('Heures',r.faites,r.dues)}${fl('Programme',r.lf,r.lp)}${fl('TP',r.tf,r.tp)}
+ <div class="pied">${tot?'':`<span>Réussite <b>${f1(pc(r.moy,r.comp))} %</b></span>`}<span>Présence <b>${f1(r.prog?r.faites/r.prog*100:100)} %</b></span>${r.corr?'<span class="corrige" style="margin-left:auto">h. dues corrigées</span>':''}</div></div>`}
+const esg=FILIERES[0].lignes.map(calc);
+document.getElementById('m-synth').innerHTML=esg.slice(0,4).map(r=>ficheS(r)).join('')+ficheS(TOT.ESG,'TOTAL ESG');
+document.getElementById('m-synth2').innerHTML='<div class="puces-f"><span>Toutes</span><span class="on">ESG</span><span>ESF</span></div>'+esg.slice(0,3).map(r=>ficheS(r)).join('');
+document.getElementById('m-eval').innerHTML=`<div class="kpis" style="grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+ <div class="kpi" style="padding:8px"><div class="l">Réussite</div><div class="v" style="font-size:17px">${f2(TX)} %</div><div class="s">${M} / ${P}</div></div>
+ <div class="kpi" style="padding:8px"><div class="l">F / G</div><div class="v" style="font-size:17px">${Math.round(pc(TG.mF,TG.pF))} / ${Math.round(pc(TG.mG,TG.pG))} %</div><div class="s">moy. ${f2(TG.moy)}</div></div></div>`+
+ CLASSES.slice(0,4).map(r=>{const t=pc(r[6]+r[7],r[4]+r[5]);return `<div class="fiche"><div class="h">${r[0]}<span class="badge ${t>=50?'b-ok':t>=35?'b-warn':'b-ko'}" style="margin-left:auto">${f1(t)} %</span></div>
+ <div style="font-size:12px;color:var(--td);display:flex;gap:10px;flex-wrap:wrap"><span>${r[2]+r[3]} inscrits</span><span>moy. <b style="color:var(--t)">${f2(r[8])}</b></span><span>P.N ${f2(r[9])}</span><span>D.N ${f2(r[10])}</span></div></div>`}).join('')+
+ `<div class="fiche total"><div class="h">Total niveau I<span class="badge b-warn" style="margin-left:auto">${f1(pc(sommeEval(CLASSES.slice(0,4)).mG+sommeEval(CLASSES.slice(0,4)).mF,sommeEval(CLASSES.slice(0,4)).pG+sommeEval(CLASSES.slice(0,4)).pF))} %</span></div></div>
+ <div style="font-size:12px;color:var(--p);text-align:center;padding:4px">Voir le commentaire ›</div>`;
+
+/* Barre de défilement horizontale en haut des grilles */
+document.querySelectorAll('.grille-wrap').forEach(w=>{
+  const h=document.createElement('div');h.className='scroll-haut';const i=document.createElement('div');h.appendChild(i);w.before(h);
+  if(w.style.border==='0px'||w.getAttribute('style')?.includes('border:0'))h.style.border='0';
+  const maj=()=>{i.style.width=w.scrollWidth+'px';h.style.display=w.scrollWidth>w.clientWidth?'':'none'};
+  let s=false;h.onscroll=()=>{if(s){s=false;return}s=true;w.scrollLeft=h.scrollLeft};w.addEventListener('scroll',()=>{if(s){s=false;return}s=true;h.scrollLeft=w.scrollLeft});
+  maj();new ResizeObserver(maj).observe(w);new ResizeObserver(maj).observe(w.firstElementChild);
+});
+/* Avis : ajout de raison */
+function ajoutRaison(txt){const c=document.getElementById('raisons');const n=c.children.length+1;const d=document.createElement('div');d.className='raison';
+ d.innerHTML=`<span class="n">${n}</span><input class="champ" value="${txt?txt.replace(/^\+\s*/,''):''}" placeholder="Écrire une autre raison…"><i class="bx bx-trash del" onclick="this.parentNode.remove()"></i>`;c.appendChild(d)}
+document.querySelectorAll('.raison .del').forEach(x=>x.onclick=()=>x.parentNode.remove());
+</script>
+</body>
+</html>

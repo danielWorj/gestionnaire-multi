@@ -8,6 +8,7 @@ from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 
 from extensions import db
 from models.structure_models import Etablissement
+from services.bilan_services import BilanErreur, enregistrer_sanctions, sanctions_classe
 from services.conseil_services import ConseilErreur, construire_conseil, perimetres
 from services.pedagogie_services import resolve_classe_ids_restriction
 from services.structure_services import LOGOS_DIR
@@ -37,6 +38,11 @@ def _require_role_conseil():
 
 @conseil_bp.errorhandler(ConseilErreur)
 def _erreur(err):
+    return jsonify({"erreur": err.message}), err.status
+
+
+@conseil_bp.errorhandler(BilanErreur)
+def _erreur_bilan(err):
     return jsonify({"erreur": err.message}), err.status
 
 
@@ -107,3 +113,25 @@ def conseil_pdf():
     nom = re.sub(r'[^A-Za-z0-9_.-]+', '_', unicodedata.normalize('NFKD', nom).encode('ascii', 'ignore').decode())
     return Response(pdf, mimetype='application/pdf',
                     headers={"Content-Disposition": f'attachment; filename="{nom}.pdf"'})
+
+
+# ---------------------------------------------------------------------------
+# Sanctions décidées en conseil de classe (blâmes / avertissements de travail
+# et de conduite), pour un trimestre — reprises par le bilan pédagogique.
+#   GET /api/conseil/sanctions?classe_id=&trimestre_id=
+#   PUT /api/conseil/sanctions {classe_id, trimestre_id, eleves: [{inscription_id, travail, conduite}]}
+# ---------------------------------------------------------------------------
+
+@conseil_bp.route('/sanctions', methods=['GET'])
+def conseil_sanctions():
+    return jsonify(sanctions_classe(_etablissement(), request.args.get("classe_id", type=int),
+                                    request.args.get("trimestre_id", type=int), _restriction())), 200
+
+
+@conseil_bp.route('/sanctions', methods=['PUT'])
+def conseil_sanctions_enregistrer():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise ConseilErreur("Données JSON attendues")
+    enregistrer_sanctions(_etablissement(), data, _restriction())
+    return jsonify({"ok": True}), 200

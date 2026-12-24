@@ -55,6 +55,10 @@ class Matiere(db.Model):
     # Libellé court (en-tête de colonne du procès-verbal : « Angl », « SVTEEHB »…).
     # Facultatif : à défaut, le PV prend les 5 premiers caractères du libellé.
     abreviation = db.Column(db.String(12), nullable=True)
+    # 'general' ou 'professionnel' (bilan pédagogique : une matière générale
+    # est comptée dans le bloc « Enseignement général », une matière
+    # professionnelle dans la filière de la classe). None vaut 'general'.
+    type_enseignement = db.Column(db.String(15), nullable=True)
 
     __table_args__ = (
         db.UniqueConstraint('libelle', 'groupe_id', name='uq_matiere_groupe'),
@@ -66,7 +70,8 @@ class Matiere(db.Model):
     def to_dict(self):
         return {"id": self.id, "etablissement_id": self.etablissement_id,
                 "libelle": self.libelle, "groupe_id": self.groupe_id,
-                "abreviation": self.abreviation}
+                "abreviation": self.abreviation,
+                "type_enseignement": self.type_enseignement or 'general'}
 
 
 # ---------------------------------------------------------------------------

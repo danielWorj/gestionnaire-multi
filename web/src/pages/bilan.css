@@ -1,0 +1,162 @@
+/* Bilan pédagogique, progressions, absences des enseignants, sanctions du
+   conseil (cf. pages/BilanPedagogiquePage.jsx et voisines). */
+
+/* ── Grille avec barre de défilement en haut ─────────────────────────── */
+.grille-defilante-haut {
+  overflow-x: auto; overflow-y: hidden; height: 14px;
+  border: 1px solid #eceef1; border-bottom: 0; border-radius: 8px 8px 0 0; background: #f7f8fa;
+}
+.grille-defilante-corps { overflow: auto; border: 1px solid #eceef1; border-radius: 8px; }
+.grille-defilante-corps.deborde { border-radius: 0 0 8px 8px; }
+.grille-defilante-corps::-webkit-scrollbar { height: 0; width: 8px; }
+.grille-defilante-corps::-webkit-scrollbar-thumb { background: #c9cdd4; border-radius: 8px; }
+
+table.bilan-grille { border-collapse: separate; border-spacing: 0; font-size: 0.78rem; width: 100%; white-space: nowrap; margin: 0; }
+.bilan-grille th, .bilan-grille td { padding: 0.35rem 0.5rem; border-bottom: 1px solid #eceef1; border-right: 1px solid #f1f2f4; text-align: center; }
+.bilan-grille thead th {
+  background: #f7f8fa; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.03em; color: #6d7a89;
+  font-weight: 600; position: sticky; top: 0; z-index: 1;
+}
+.bilan-grille thead tr:nth-child(2) th { top: 1.9rem; }
+.bilan-grille thead tr:nth-child(3) th { top: 3.8rem; }
+.bilan-grille .col1 { position: sticky; left: 0; background: #fff; text-align: left; font-weight: 600; z-index: 2; border-right: 1px solid #eceef1; min-width: 9rem; }
+.bilan-grille thead .col1 { background: #f7f8fa; z-index: 3; }
+.bilan-grille tr.sous td, .bilan-grille tr.sous td.col1 { background: #f4f4ff; font-weight: 700; }
+.bilan-grille tr.regroupement td, .bilan-grille tr.regroupement td.col1 { background: #eaeaff; font-weight: 700; }
+.bilan-grille tr.general td, .bilan-grille tr.general td.col1 { background: #696cff; color: #fff; font-weight: 700; }
+.bilan-grille tr.general td .text-success, .bilan-grille tr.general td .text-warning, .bilan-grille tr.general td .text-danger { color: #fff !important; }
+.bilan-grille tr.groupe td { background: #fafbfc; color: #8592a3; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; text-align: left; font-weight: 700; }
+.bilan-grille tr.groupe td.col1 { background: #fafbfc; }
+.bilan-grille .num-fort { font-weight: 700; }
+.bilan-corrige { color: #696cff; font-weight: 700; text-decoration: underline dotted; }
+.bilan-corrige::after { content: " \270E"; font-size: 0.65rem; }
+.bilan-cliquable { cursor: pointer; }
+.bilan-cliquable:hover { background: rgba(105, 108, 255, 0.1) !important; }
+.bilan-legende { font-size: 0.72rem; color: #8592a3; margin-top: 0.5rem; }
+
+/* ── Étapes ───────────────────────────────────────────────────────────── */
+.bilan-etapes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; }
+@media (max-width: 1199.98px) { .bilan-etapes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bilan-etape { border: 1px solid #eceef1; border-radius: 8px; padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.8rem; }
+.bilan-etape .t { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; }
+.bilan-etape .t i { font-size: 1.25rem; }
+.bilan-etape .d { color: #8592a3; font-size: 0.75rem; flex: 1; }
+.bilan-etape.ok .t i { color: #71dd37; }
+.bilan-etape.warn { border-color: #ffd98a; background: #fffbf1; }
+.bilan-etape.warn .t i { color: #ffab00; }
+.bilan-etape.todo .t i, .bilan-etape.info .t i { color: #a1acb8; }
+.bilan-prog { height: 6px; border-radius: 999px; background: #eef0f3; overflow: hidden; }
+.bilan-prog > b { display: block; height: 100%; background: #ffab00; }
+
+/* ── Blocs dépliables ─────────────────────────────────────────────────── */
+.bilan-acc { background: #fff; border-radius: 0.5rem; box-shadow: 0 2px 6px rgba(34, 48, 62, 0.08); margin-bottom: 0.75rem; overflow: hidden; }
+.bilan-acc-tete { display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 1.1rem; cursor: pointer; user-select: none; width: 100%; border: 0; background: transparent; text-align: left; color: inherit; }
+.bilan-acc-tete:hover { background: #fafbfc; }
+.bilan-acc-tete .chev { font-size: 1.4rem; color: #8592a3; transition: transform 0.2s; }
+.bilan-acc.ouvert .bilan-acc-tete .chev { transform: rotate(90deg); }
+.bilan-acc-tete .nom { font-weight: 700; font-size: 0.95rem; min-width: 12rem; }
+.bilan-acc-tete .resume { color: #8592a3; font-size: 0.8rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+.bilan-acc-tete .resume b { color: #384551; }
+.bilan-acc-corps { border-top: 1px solid #eceef1; padding: 1rem 1.1rem; }
+.bilan-indice { font-size: 0.75rem; color: #8592a3; display: flex; align-items: flex-start; gap: 0.35rem; margin: 0 0 0.6rem; }
+
+.bilan-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 0.9rem; }
+.bilan-kpi { border: 1px solid #eceef1; border-radius: 8px; padding: 0.6rem 0.75rem; min-width: 0; }
+.bilan-kpi .l { font-size: 0.75rem; color: #8592a3; }
+.bilan-kpi .v { font-size: 1.05rem; font-weight: 700; margin-top: 0.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bilan-kpi .s { font-size: 0.72rem; color: #8592a3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Commentaire */
+.bilan-comm { margin-top: 1rem; border: 1px solid #eceef1; border-radius: 8px; }
+.bilan-comm-tete { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.9rem; border-bottom: 1px solid #eceef1; flex-wrap: wrap; }
+.bilan-comm-tete b { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.bilan-seg { display: inline-flex; background: #eef0f3; border-radius: 7px; padding: 3px; }
+.bilan-seg button { font: inherit; font-size: 0.75rem; border: 0; background: transparent; padding: 0.2rem 0.7rem; border-radius: 5px; cursor: pointer; color: #566a7f; }
+.bilan-seg button.on { background: #fff; color: #696cff; font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
+.bilan-comm textarea { border: 0; width: 100%; padding: 0.8rem 1rem; line-height: 1.65; font-size: 0.85rem; resize: vertical; min-height: 9rem; text-align: justify; }
+.bilan-comm textarea:focus { outline: 2px solid rgba(105, 108, 255, 0.25); }
+
+/* Analyse */
+.bilan-ana { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.bilan-ind { border: 1px solid #eceef1; border-radius: 8px; padding: 0.75rem 0.9rem; }
+.bilan-ind .h { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 0.82rem; }
+.bilan-ind .h .badge { margin-left: auto; }
+.bilan-jauge { position: relative; height: 10px; background: #eef0f3; border-radius: 999px; margin: 0.75rem 0 0.35rem; }
+.bilan-jauge b { display: block; height: 100%; border-radius: 999px; }
+.bilan-jauge i { position: absolute; top: -4px; width: 2px; height: 18px; background: #22303e; }
+.bilan-jauge-l { display: flex; justify-content: space-between; font-size: 0.7rem; color: #8592a3; }
+.bilan-ind p { margin: 0.5rem 0 0; font-size: 0.82rem; line-height: 1.55; }
+.bilan-vigil { margin-top: 0.75rem; border: 1px solid #ffd98a; background: #fffbf1; border-radius: 8px; padding: 0.75rem 0.9rem; font-size: 0.82rem; }
+.bilan-vigil ul { margin: 0; padding-left: 1.1rem; line-height: 1.7; }
+
+/* Avis */
+.bilan-raison { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+.bilan-raison .n { width: 22px; height: 22px; border-radius: 50%; background: rgba(105, 108, 255, 0.12); color: #696cff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; flex: 0 0 auto; }
+.bilan-puces { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.bilan-puce { font-size: 0.75rem; border: 1px dashed #c4c7ff; color: #696cff; border-radius: 999px; padding: 0.2rem 0.65rem; cursor: pointer; background: #fff; }
+.bilan-puce:hover { background: rgba(105, 108, 255, 0.1); }
+.bilan-calc { background: #f7f8fa; border-radius: 8px; padding: 0.7rem 0.9rem; font-size: 0.82rem; line-height: 1.8; }
+.bilan-calc table { width: 100%; }
+.bilan-calc td:last-child { text-align: right; font-weight: 600; }
+.bilan-calc tr.tot td { border-top: 1px solid #dfe2e8; padding-top: 0.3rem; }
+
+/* ── Téléphone : fiches ───────────────────────────────────────────────── */
+.bilan-puces-f { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.5rem; margin-bottom: 0.25rem; }
+.bilan-puces-f button { flex: 0 0 auto; font-size: 0.75rem; padding: 0.3rem 0.75rem; border-radius: 999px; background: #eef0f3; color: #566a7f; border: 0; }
+.bilan-puces-f button.on { background: #696cff; color: #fff; }
+.bilan-fiche { border: 1px solid #eceef1; border-radius: 10px; padding: 0.6rem 0.75rem; margin-bottom: 0.5rem; background: #fff; }
+.bilan-fiche .h { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.85rem; margin-bottom: 0.35rem; }
+.bilan-fiche .h .droite { margin-left: auto; }
+.bilan-fiche .h button { border: 0; background: transparent; color: #696cff; font-size: 1.15rem; padding: 0; }
+.bilan-fl { display: grid; grid-template-columns: 4.6rem 1fr 4rem 2.4rem; align-items: center; gap: 0.4rem; font-size: 0.75rem; margin: 0.3rem 0; }
+.bilan-fl .n { color: #8592a3; }
+.bilan-fl .val { text-align: right; color: #566a7f; }
+.bilan-fl .pc { text-align: right; font-weight: 700; }
+.bilan-fl .b { height: 6px; border-radius: 999px; background: #eef0f3; position: relative; }
+.bilan-fl .b b { display: block; height: 100%; border-radius: 999px; }
+.bilan-fl .b i { position: absolute; top: -3px; width: 2px; height: 12px; background: #22303e; }
+.bilan-fiche .pied { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.75rem; color: #8592a3; margin-top: 0.35rem; border-top: 1px dashed #eceef1; padding-top: 0.35rem; }
+.bilan-fiche .pied b { color: #384551; }
+.bilan-fiche.total { background: #f4f4ff; border-color: #dcdcff; }
+.bilan-fixe-mobile { display: none; }
+
+@media (max-width: 767.98px) {
+  .bilan-etapes { display: block; }
+  .bilan-etape { flex-direction: row; align-items: center; border: 0; border-bottom: 1px solid #f1f2f4; border-radius: 0; padding: 0.55rem 0; background: transparent !important; }
+  .bilan-etape:last-child { border-bottom: 0; }
+  .bilan-etape .t { flex: 0 0 auto; }
+  .bilan-etape .d { text-align: right; }
+  .bilan-etape .bilan-prog { display: none; }
+  .bilan-etape .btn { flex: 0 0 auto; }
+  .bilan-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bilan-ana { grid-template-columns: 1fr; }
+  .bilan-acc-tete { flex-wrap: wrap; }
+  .bilan-acc-tete .nom { min-width: 0; flex: 1; }
+  .bilan-acc-tete .resume { order: 3; width: 100%; padding-left: 2.1rem; gap: 0.6rem; }
+  .bilan-acc-corps { padding: 0.75rem; }
+  .bilan-entete-actions { display: none !important; }
+  .bilan-fixe-mobile {
+    display: block; position: sticky; bottom: calc(var(--app-barre-basse, 64px) + var(--app-bas-sur, 0px) + 0.5rem);
+    z-index: 5; margin-top: 0.75rem;
+  }
+  .bilan-fixe-mobile .btn { width: 100%; padding: 0.7rem; box-shadow: 0 6px 18px rgba(105, 108, 255, 0.35); }
+}
+
+/* ── Progressions ─────────────────────────────────────────────────────── */
+.progression-champ { width: 4rem; text-align: center; margin: 0 auto; }
+.progression-champ.manque { border-color: #ffab00; }
+.pas-ligne { display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 0; border-bottom: 1px solid #f1f2f4; font-size: 0.88rem; }
+.pas-ligne:last-child { border-bottom: 0; }
+.pas-ligne small { display: block; color: #8592a3; font-size: 0.72rem; }
+.pas-ctl { display: flex; align-items: center; gap: 0.6rem; }
+.pas-ctl button { width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 1px solid #d9dee3; background: #fff; font-size: 1.1rem; color: #696cff; line-height: 1; }
+.pas-ctl button:disabled { opacity: 0.4; }
+.pas-ctl b { min-width: 1.6rem; text-align: center; font-size: 1rem; }
+
+/* ── Absences : cours du jour ─────────────────────────────────────────── */
+.cours-case { display: flex; align-items: center; gap: 0.6rem; border: 1px solid #eceef1; border-radius: 10px; padding: 0.6rem 0.75rem; margin-bottom: 0.5rem; font-size: 0.85rem; background: #fff; cursor: pointer; width: 100%; text-align: left; }
+.cours-case.on { border-color: #696cff; background: #f7f7ff; }
+.cours-case.deja { opacity: 0.6; cursor: default; }
+.cours-case .h { font-weight: 600; min-width: 6rem; }
+.cours-case .m { color: #8592a3; font-size: 0.78rem; }
+.cours-case input { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; }

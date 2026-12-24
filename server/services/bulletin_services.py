@@ -455,6 +455,8 @@ def construire_bulletins(etablissement, classe_id, annee_id, periode, classe_ids
                     g_coef += mc.coefficient
                     g_points += moy * mc.coefficient
                 lignes.append({
+                    "matiere_classe_id": mc.id,
+                    "matiere_id": mc.matiere_id,
                     "matiere": mc.matiere.libelle if mc.matiere else f"Matière #{mc.matiere_id}",
                     "enseignant": _enseignant_nom(mc),
                     "notes": [notes.get((insc.id, mc.id, s)) for s in seq_ids],

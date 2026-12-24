@@ -53,6 +53,9 @@ export const MENU_SECTIONS = [
       { to: '/enseignant/notes', label: 'Notes', icon: 'bx-edit', roles: ['Enseignant'] },
       { to: '/enseignant/classes', label: 'Mes classes', icon: 'bx-group', roles: ['Enseignant'] },
       { to: '/enseignant/epreuves', label: 'Épreuves', icon: 'bx-file', roles: ['Enseignant'] },
+      { to: '/enseignant/progression', label: 'Ma progression', icon: 'bx-trending-up', roles: ['Enseignant'] },
+      { to: '/progressions', label: 'Progressions', icon: 'bx-trending-up', roles: [...ADMIN, ...CENSEUR] },
+      { to: '/absences-enseignants', label: 'Absences enseignants', icon: 'bx-user-x', roles: [...ADMIN, ...CENSEUR] },
     ],
   },
   {
@@ -79,6 +82,7 @@ export const MENU_SECTIONS = [
       { to: '/bulletins', label: 'Bulletins', icon: 'bx-file', roles: [...CENSEUR, ...ADMIN, 'Titulaire'] },
       { to: '/proces-verbal', label: 'Procès-verbal', icon: 'bx-table', roles: [...ADMIN, ...CENSEUR, 'Titulaire'] },
       { to: '/conseil-de-classe', label: 'Conseil de classe', icon: 'bx-group', roles: [...ADMIN, 'Censeur'] },
+      { to: '/bilan-pedagogique', label: 'Bilan pédagogique', icon: 'bx-bar-chart-square', roles: [...ADMIN, 'Censeur'] },
     ],
   },
   {

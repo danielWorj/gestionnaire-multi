@@ -29,6 +29,8 @@ const RUBRIQUES_CENSEUR = [
   { to: '/emploi-du-temps', label: 'Emploi du temps', icon: 'bx-calendar', color: 'warning', description: 'Grilles horaires de vos classes' },
   { to: '/pedagogie', label: 'Pédagogie', icon: 'bx-git-branch', color: 'info', description: 'Matières et enseignants par classe' },
   { to: '/listes-classes', label: 'Listes de classe', icon: 'bx-list-ul', color: 'secondary', description: 'Imprimer ou télécharger la liste des élèves' },
+  { to: '/absences-enseignants', label: 'Absences enseignants', icon: 'bx-user-x', color: 'danger', description: "Signaler les cours non assurés (assiduité du bilan)" },
+  { to: '/progressions', label: 'Progressions', icon: 'bx-trending-up', color: 'success', description: 'Leçons et TP faits par les enseignants' },
 ];
 
 // Rubriques supplémentaires de l'enseignant titulaire (professeur
@@ -46,9 +48,11 @@ export const RUBRIQUES = {
     { to: '/enseignant/classes', label: 'Mes classes', icon: 'bx-group', color: 'success', description: 'Listes des élèves de vos classes' },
     { to: '/enseignant/epreuves', label: 'Épreuves', icon: 'bx-file', color: 'secondary', description: 'Déposez vos épreuves, classe par classe' },
     { to: '/enseignant/emploi-du-temps', label: 'Emploi du temps', icon: 'bx-calendar', color: 'warning', description: 'Vos cours de la semaine' },
+    { to: '/enseignant/progression', label: 'Ma progression', icon: 'bx-trending-up', color: 'info', description: 'Leçons et TP faits à chaque séquence' },
     { to: '/listes-classes', label: 'Listes de classe', icon: 'bx-list-ul', color: 'info', description: 'Imprimer ou télécharger la liste de vos classes' },
   ],
-  Censeur: [...RUBRIQUES_CENSEUR, { to: '/conseil-de-classe', label: 'Conseil de classe', icon: 'bx-group', color: 'primary', description: 'Bilan de vos classes : séquence, trimestre, année' }],
+  Censeur: [...RUBRIQUES_CENSEUR, { to: '/conseil-de-classe', label: 'Conseil de classe', icon: 'bx-group', color: 'primary', description: 'Bilan de vos classes : séquence, trimestre, année' },
+    { to: '/bilan-pedagogique', label: 'Bilan pédagogique', icon: 'bx-bar-chart-square', color: 'warning', description: 'Bilan trimestriel : évaluations, synthèse, analyse, Word' }],
   Surveillant: RUBRIQUES_CENSEUR,
 };
 
@@ -78,6 +82,10 @@ export const NAV_COURTE = {
   '/bulletins': 'Bulletins',
   '/proces-verbal': 'PV',
   '/conseil-de-classe': 'Conseil',
+  '/bilan-pedagogique': 'Bilan',
+  '/progressions': 'Progressions',
+  '/absences-enseignants': 'Absences',
+  '/enseignant/progression': 'Progression',
   '/emploi-du-temps': 'Horaires',
   '/pedagogie': 'Pédagogie',
   '/parent/paiements': 'Paiements',

@@ -6,6 +6,7 @@ import {
   Field, formatDate, FormFooter, IconBtn, IdentifiantsModal, PageHeader, RowActions, StatCard, TableCard, Tabs, TBody, useConfirm, useSave,
   useToast,
 } from '../components/ui';
+import ConfigBilan from '../components/ConfigBilan';
 import VerrouSequence from '../components/VerrouSequence';
 import Select from '../components/Select';
 import ImportModal from '../components/importConfigs';
@@ -235,6 +236,7 @@ export default function ConfigurationPage() {
           { key: 'annees', icon: 'bx-calendar', label: 'Années scolaires & Séquences' },
           { key: 'classes', icon: 'bx-chalkboard', label: 'Cycles & Classes' },
           { key: 'responsables', icon: 'bx-shield-quarter', label: 'Responsables' },
+          { key: 'bilan', icon: 'bx-bar-chart-square', label: 'Filières & bilan' },
         ]}
       />
 
@@ -425,6 +427,8 @@ export default function ConfigurationPage() {
           </TableCard>
         </>
       )}
+
+      {tab === 'bilan' && <ConfigBilan annees={annees} />}
 
       {tab === 'responsables' && (
         <>

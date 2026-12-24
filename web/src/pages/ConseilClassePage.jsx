@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { roleDe } from '../components/Layout';
-import { PageHeader, useToast } from '../components/ui';
+import { PageHeader, Tabs, useToast } from '../components/ui';
+import SanctionsConseil from '../components/SanctionsConseil';
+import './bilan.css';
 import Select from '../components/Select';
 import { SkelListe } from '../components/Skeleton';
 import './notes.css';
@@ -39,6 +41,7 @@ export default function ConseilClassePage() {
   const [occupe, setOccupe] = useState(null);
   const [aImprimer, setAImprimer] = useState('');
   const impressionRef = useRef(null);
+  const [onglet, setOnglet] = useState('document');
 
   useEffect(() => {
     api.get('/censeur/mon-espace').then((p) => {
@@ -116,9 +119,21 @@ export default function ConseilClassePage() {
     }
   };
 
+  const trimestres = periodes.filter((p) => String(p.value).startsWith('tri:')).map((p) => ({ id: String(p.value).slice(4), libelle: p.libelle }));
+
   return (
     <>
       <PageHeader title="Conseil de classe" subtitle={admin ? "Bilan d'une classe, d'un niveau, d'un cycle ou de tout l'établissement — séquence, trimestre ou année" : 'Bilan de vos classes — séquence, trimestre ou année'} />
+      <Tabs
+        active={onglet}
+        onChange={setOnglet}
+        tabs={[
+          { key: 'document', label: 'Document du conseil', icon: 'bx-file' },
+          { key: 'sanctions', label: 'Avertissements & blâmes', icon: 'bx-error-alt' },
+        ]}
+      />
+      {onglet === 'sanctions' ? <SanctionsConseil classes={perimetres?.classes || []} trimestres={trimestres} /> : (
+      <>
       <div className="card mb-3">
         <div className="card-body py-3 d-flex flex-wrap align-items-end gap-3">
           <div>
@@ -168,6 +183,9 @@ export default function ConseilClassePage() {
         <div className="alert alert-danger">{apercu.erreur}</div>
       ) : (
         <iframe title="Aperçu du conseil de classe" className="bulletin-apercu" srcDoc={apercu.html} />
+      )}
+
+      </>
       )}
 
       {aImprimer && <iframe ref={impressionRef} title="Impression du conseil de classe" className="bulletin-impression" srcDoc={aImprimer} onLoad={lancerImpression} />}
