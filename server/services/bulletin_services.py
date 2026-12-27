@@ -147,6 +147,12 @@ def classe_label(classe):
     return cycle or classe.option or f"Classe #{classe.id}"
 
 
+def classe_nom_court(classe):
+    """Nom de la classe sans son cycle (« COME 1 » plutôt que « Premier cycle
+    COME 1 ») : pour les tableaux et listes où le cycle alourdit l'affichage."""
+    return (classe.option or '').strip() or classe_label(classe)
+
+
 def sequences_annee(annee_id):
     return sequences_de_annee(annee_id)
 

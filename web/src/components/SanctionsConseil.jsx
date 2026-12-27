@@ -73,7 +73,7 @@ export default function SanctionsConseil({ classes, trimestres }) {
           <div>
             <label className="form-label">Classe</label>
             <Select className="form-select form-select-sm" style={{ minWidth: 200 }} value={classeEff} onChange={(e) => setClasse(e.target.value)} disabled={!classes.length}>
-              {classes.length ? classes.map((c) => <option key={c.id} value={c.id}>{c.label}</option>) : <option value="">Aucune classe</option>}
+              {classes.length ? classes.map((c) => <option key={c.id} value={c.id}>{c.nom_court || c.label}</option>) : <option value="">Aucune classe</option>}
             </Select>
           </div>
           <div>

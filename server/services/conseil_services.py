@@ -30,7 +30,7 @@ from collections import defaultdict
 from extensions import db
 from models.structure_models import AnneeScolaire, Classe, Cycle
 from services.bulletin_services import (
-    BulletinErreur, _t2, classe_label, cle_niveau, construire_bulletins, libelle_niveau_deduit,
+    BulletinErreur, _t2, classe_label, classe_nom_court, cle_niveau, construire_bulletins, libelle_niveau_deduit,
 )
 
 PORTEES = ('classe', 'niveau', 'cycle', 'etablissement')
@@ -79,7 +79,7 @@ def perimetres(etablissement_id, classe_ids_restriction=None):
         cycles.setdefault(c.cycle_id, {"id": c.cycle_id, "libelle": c.cycle.libelle if c.cycle else '—',
                                        "classe_ids": []})["classe_ids"].append(c.id)
     return {
-        "classes": [{"id": c.id, "label": classe_label(c)} for c in classes],
+        "classes": [{"id": c.id, "label": classe_label(c), "nom_court": classe_nom_court(c)} for c in classes],
         "niveaux": sorted(niveaux.values(), key=lambda n: n["libelle"].lower()),
         "cycles": sorted(cycles.values(), key=lambda c: c["libelle"].lower()),
     }

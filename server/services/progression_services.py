@@ -13,7 +13,7 @@ from models.bilan_models import ProgressionPrevue, ProgressionSequence
 from models.notification_models import Notification
 from models.pedagogie_models import Enseignant, MatiereClasse
 from models.structure_models import AnneeScolaire, Classe, Sequence, Trimestre, sequences_de_annee
-from services.bulletin_services import classe_label
+from services.bulletin_services import classe_nom_court
 from services.bilan_services import CHAMPS_PROGRESSION, BilanErreur, progressions_manquantes, trimestre_scope
 
 MAXI = 1000
@@ -90,7 +90,7 @@ def lister(etablissement_id, annee_id, sequence_id, mc_ids_autorises=None, ensei
         lignes.append({
             "matiere_classe_id": mc.id,
             "classe_id": mc.classe_id,
-            "classe": classe_label(mc.classe) if mc.classe else '—',
+            "classe": classe_nom_court(mc.classe) if mc.classe else '—',
             "matiere_id": mc.matiere_id,
             "matiere": mc.matiere.libelle if mc.matiere else '—',
             "enseignant_id": mc.enseignant_id,

@@ -122,12 +122,21 @@ table.bilan-grille { border-collapse: separate; border-spacing: 0; font-size: 0.
 
 @media (max-width: 767.98px) {
   .bilan-etapes { display: block; }
-  .bilan-etape { flex-direction: row; align-items: center; border: 0; border-bottom: 1px solid #f1f2f4; border-radius: 0; padding: 0.55rem 0; background: transparent !important; }
+  /* Téléphone : titre et bouton sur une ligne, détail en dessous sur toute
+     la largeur (deux lignes au plus) — jamais trois colonnes étroites. */
+  .bilan-etape {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 't b' 'd d';
+    align-items: center; column-gap: 0.75rem; row-gap: 0.2rem;
+    border: 0; border-bottom: 1px solid #f1f2f4; border-radius: 0; padding: 0.65rem 0; background: transparent !important;
+  }
   .bilan-etape:last-child { border-bottom: 0; }
-  .bilan-etape .t { flex: 0 0 auto; }
-  .bilan-etape .d { text-align: right; }
+  .bilan-etape .t { grid-area: t; font-size: 0.85rem; min-width: 0; }
+  .bilan-etape .d {
+    grid-area: d; text-align: left; padding-left: 1.65rem; font-size: 0.78rem; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
   .bilan-etape .bilan-prog { display: none; }
-  .bilan-etape .btn { flex: 0 0 auto; }
+  .bilan-etape .btn { grid-area: b; white-space: nowrap; }
   .bilan-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bilan-ana { grid-template-columns: 1fr; }
   .bilan-acc-tete { flex-wrap: wrap; }

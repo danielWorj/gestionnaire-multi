@@ -32,7 +32,7 @@ from models.emploi_du_temps_models import Horaire, JOURS_SEMAINE
 from models.inscription_models import Inscription
 from models.pedagogie_models import Enseignant, Matiere, MatiereClasse
 from models.structure_models import AnneeScolaire, Classe, Filiere, Sequence, Trimestre, cle_trimestre, trier_sequences
-from services.bulletin_services import BulletinErreur, _t2, classe_label, cle_niveau, construire_bulletins
+from services.bulletin_services import BulletinErreur, _t2, classe_label, classe_nom_court, cle_niveau, construire_bulletins
 from services.conseil_services import _cle_niveau_texte, _libelle_niveau
 
 # Trimestre sans dates : nombre de semaines de cours retenu pour estimer les
@@ -250,7 +250,7 @@ def evaluations(etablissement, annee, trimestre):
         except BulletinErreur as err:
             raise BilanErreur(err.message, err.status)
         bulletins = data["bulletins"]
-        label = data["classe"]["label"]
+        label = classe_nom_court(classe)
         validees = {s.inscription_id: s for s in SanctionConseil.query.filter(
             SanctionConseil.trimestre_id == trimestre.id,
             SanctionConseil.inscription_id.in_([b["inscription_id"] for b in bulletins] or [0])).all()}
@@ -809,8 +809,8 @@ def etapes(etablissement, annee, trimestre, sanctions_classes, bt):
         {"cle": "sanctions", "libelle": "Sanctions de conduite",
          "etat": 'ok' if not sans_conseil else 'warn',
          "detail": ("Validées en conseil pour toutes les classes" if not sans_conseil else
-                    f"{len(sans_conseil)} classe{'s' if len(sans_conseil) > 1 else ''} sans conseil : {', '.join(sans_conseil[:6])}"
-                    + ('…' if len(sans_conseil) > 6 else '')),
+                    f"{len(sans_conseil)} classe{'s' if len(sans_conseil) > 1 else ''} sans conseil : {', '.join(sans_conseil[:4])}"
+                    + ('…' if len(sans_conseil) > 4 else '')),
          "classes": sans_conseil},
         {"cle": "avis", "libelle": "Avis du chef d'étab.",
          "etat": 'ok' if raisons or (bt and bt.avis_intro) else 'todo',

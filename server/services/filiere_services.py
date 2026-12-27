@@ -7,7 +7,7 @@ from extensions import db
 from models.bilan_models import JourNonTravaille, TYPES_ENSEIGNEMENT
 from models.pedagogie_models import Matiere
 from models.structure_models import AnneeScolaire, Classe, Filiere, Trimestre, cle_trimestre
-from services.bulletin_services import classe_label
+from services.bulletin_services import classe_label, classe_nom_court
 from services.bilan_services import BilanErreur
 
 
@@ -38,7 +38,7 @@ def configuration(etablissement_id, annee_id=None):
     matieres = Matiere.query.filter_by(etablissement_id=etablissement_id).order_by(Matiere.libelle).all()
     out = {
         "filieres": [f.to_dict() for f in filieres],
-        "classes": [{"id": c.id, "label": classe_label(c), "filiere_id": c.filiere_id} for c in classes],
+        "classes": [{"id": c.id, "label": classe_nom_court(c), "filiere_id": c.filiere_id} for c in classes],
         "matieres": [{"id": m.id, "libelle": m.libelle, "type_enseignement": m.type_enseignement or 'general'}
                      for m in matieres],
         "jours_non_travailles": [], "trimestres": [],

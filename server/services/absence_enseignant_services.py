@@ -16,7 +16,7 @@ from models.bilan_models import AbsenceEnseignant
 from models.emploi_du_temps_models import CreneauHoraire, Horaire, JOURS_SEMAINE
 from models.pedagogie_models import Enseignant, MatiereClasse
 from models.structure_models import AnneeScolaire, Classe, Trimestre, cle_trimestre
-from services.bulletin_services import classe_label
+from services.bulletin_services import classe_nom_court
 from services.bilan_services import BilanErreur, _duree_heures, _nom_enseignant, heures_par_mc
 
 
@@ -42,7 +42,7 @@ def _date(valeur):
 
 
 def _libelle_mc(mc):
-    return f"{classe_label(mc.classe) if mc.classe else '—'} · {mc.matiere.libelle if mc.matiere else '—'}"
+    return f"{classe_nom_court(mc.classe) if mc.classe else '—'} · {mc.matiere.libelle if mc.matiere else '—'}"
 
 
 def cours_du_jour(etablissement_id, annee_id, enseignant_id, jour):
