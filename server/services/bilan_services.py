@@ -10,10 +10,10 @@ Trois parties, comme le bilan papier des établissements :
       classe, à défaut celles proposées par la moyenne ; celles de conduite
       ne viennent que du conseil.
   I.2 Synthèse pédagogique : par discipline, regroupée par filière (cf.
-      Filiere), couverture des heures (dues d'après l'emploi du temps,
-      faites = programmées à cette date - absences signalées), couverture
-      des programmes et TP (déclarés par les enseignants), réussite des
-      élèves (notes) et assiduité des enseignants.
+      Filiere) : totaux des fiches de suivi pédagogique remplies par les
+      animateurs (cf. fiche_suivi_services) : heures dues et faites, leçons
+      et TP prévus et faits, réussite des élèves (notes), assiduité des
+      enseignants (effectif, en poste). Les fiches sont jointes en annexe.
   Analyse : chaque taux est comparé à ce qui est ATTENDU à cette date de
       l'année (part des heures de l'année déjà programmées), plus des points
       de vigilance repérés automatiquement.
@@ -26,7 +26,7 @@ from datetime import date, datetime, timedelta
 
 from extensions import db
 from models.bilan_models import (
-    AbsenceEnseignant, BilanTrimestre, JourNonTravaille, ProgressionPrevue, ProgressionSequence, SanctionConseil,
+    AbsenceEnseignant, BilanTrimestre, JourNonTravaille, SanctionConseil,
 )
 from models.emploi_du_temps_models import Horaire, JOURS_SEMAINE
 from models.inscription_models import Inscription
@@ -38,8 +38,6 @@ from services.conseil_services import _cle_niveau_texte, _libelle_niveau
 # Trimestre sans dates : nombre de semaines de cours retenu pour estimer les
 # heures dues (signalé dans les alertes du bilan).
 SEMAINES_PAR_TRIMESTRE_DEFAUT = 11
-
-CHAMPS_PROGRESSION = ('lecons', 'lecons_digitalisees', 'tp', 'tp_digitalises')
 
 RAISONS_SUGGEREES = [
     "le faible niveau des élèves admis en classe supérieure sans la moyenne requise",
@@ -446,7 +444,7 @@ def generer_commentaire(r, style='courant', formule=0, trimestre_libelle='trimes
 
 
 # ---------------------------------------------------------------------------
-# I.2 Synthèse pédagogique
+# I.2 Synthèse pédagogique (totaux des fiches de suivi)
 # ---------------------------------------------------------------------------
 
 def _etat(ratio, attendu, seuil_ok=0.9, seuil_retard=0.7):
@@ -463,129 +461,73 @@ def _etat_presence(presence):
     return 'ok' if presence >= 0.97 else 'retard' if presence >= 0.9 else 'retard_important'
 
 
-def _cle_bloc(avec_filieres, matiere, classe):
+def _etat_reussite(taux):
+    if taux is None:
+        return None
+    return 'ok' if taux >= 50 else 'retard' if taux >= 35 else 'retard_important'
+
+
+def _cle_bloc(avec_filieres, fiche):
     if not avec_filieres:
         return 'tout'
-    if (matiere.type_enseignement or 'general') == 'professionnel':
-        return f"f{classe.filiere_id}" if classe.filiere_id else 'sans'
+    if fiche["matiere"]["type_enseignement"] == 'professionnel':
+        return f"f{fiche['filiere']['id']}" if fiche["filiere"] else 'sans'
     return 'esg'
 
 
-def _ligne_synthese(libelle, cle):
-    return {"cle": cle, "libelle": libelle, "mc_ids": [], "dues_calculees": 0.0, "programmees": 0.0, "absences": 0.0,
-            "hebdo": 0.0,
-            "prevus": dict.fromkeys(CHAMPS_PROGRESSION, 0), "faits": dict.fromkeys(CHAMPS_PROGRESSION, 0),
-            "composes": 0, "reussis": 0, "_enseignants": set(), "sans_emploi_du_temps": 0}
-
-
-def _completer(l, attendu, corrections=None, reussite=True):
-    corr = (corrections or {}).get(l["cle"]) if corrections is not None else None
-    dues = float(corr["valeur"]) if corr else l["dues_calculees"]
-    faites = max(0.0, l["programmees"] - l["absences"])
-    out = {k: v for k, v in l.items() if not k.startswith('_')}
-    out.update({
-        "dues": round(dues, 1), "dues_calculees": round(l["dues_calculees"], 1), "programmees": round(l["programmees"], 1),
-        "hebdo": round(l["hebdo"], 1),
-        "absences": round(l["absences"], 1), "faites": round(faites, 1),
-        "correction": corr,
-        "enseignants": len(l["_enseignants"]) if "_enseignants" in l else l.get("enseignants", 0),
-        "taux_heures": _pct(faites, dues, 1),
-        "taux_lecons": _pct(l["faits"]["lecons"], l["prevus"]["lecons"], 1),
-        "taux_lecons_digitalisees": _pct(l["faits"]["lecons_digitalisees"], l["prevus"]["lecons_digitalisees"], 1),
-        "taux_tp": _pct(l["faits"]["tp"], l["prevus"]["tp"], 1),
-        "taux_tp_digitalises": _pct(l["faits"]["tp_digitalises"], l["prevus"]["tp_digitalises"], 1),
-        "taux_reussite": _pct(l["reussis"], l["composes"], 2) if reussite else None,
-        "presence": _pct(faites, l["programmees"], 1),
-    })
-    if not reussite:
-        out["composes"] = out["reussis"] = None
-    out["etats"] = {
-        "heures": _etat(_ratio(faites, dues), attendu),
-        "lecons": _etat(_ratio(l["faits"]["lecons"], l["prevus"]["lecons"]), attendu),
-        "tp": _etat(_ratio(l["faits"]["tp"], l["prevus"]["tp"]), attendu),
-        "reussite": None if out["taux_reussite"] is None else (
-            'ok' if out["taux_reussite"] >= 50 else 'retard' if out["taux_reussite"] >= 35 else 'retard_important'),
-        "presence": _etat_presence(_ratio(faites, l["programmees"])),
+def _ligne_bilan(agregat, cle, libelle, attendu, fiches=None, reussite=True):
+    t = agregat["taux"]
+    ligne = {
+        "cle": cle, "libelle": libelle,
+        "valeurs": agregat["valeurs"], "taux": dict(t),
+        "composes": agregat["composes"] if reussite else None,
+        "reussis": agregat["reussis"] if reussite else None,
+        "_agregat": agregat,
     }
-    return out
+    if not reussite:
+        ligne["taux"]["reussite"] = None
+    ligne["etats"] = {
+        "heures": _etat(t["heures"] and t["heures"] / 100, attendu),
+        "lecons": _etat(t["lecons"] and t["lecons"] / 100, attendu),
+        "tp": _etat(t["tp"] and t["tp"] / 100, attendu),
+        "reussite": _etat_reussite(ligne["taux"]["reussite"]),
+        "assiduite": _etat_presence(t["assiduite"] and t["assiduite"] / 100),
+    }
+    if fiches is not None:
+        ligne["fiches"] = {"completes": sum(1 for f in fiches if f["etat"] == 'complete'), "total": len(fiches),
+                           "liens": [{"matiere_id": f["matiere"]["id"],
+                                      "filiere_id": f["filiere"]["id"] if f["filiere"] else None,
+                                      "filiere": f["filiere"]["code"] if f["filiere"] else None,
+                                      "etat": f["etat"]} for f in fiches]}
+        ligne["sans_tp"] = all(f["sans_tp"] for f in fiches)
+    return ligne
 
 
-def _somme(lignes, libelle, cle):
-    s = _ligne_synthese(libelle, cle)
-    s["_enseignants"] = set()
-    s["dues_calculees_corrigees"] = 0.0
-    for l in lignes:
-        s["dues_calculees"] += l["dues"]  # dues effectives (corrections comprises)
-        s["programmees"] += l["programmees"]
-        s["absences"] += l["absences"]
-        s["hebdo"] += l["hebdo"]
-        for k in CHAMPS_PROGRESSION:
-            s["prevus"][k] += l["prevus"][k]
-            s["faits"][k] += l["faits"][k]
-        s["composes"] += l["composes"] or 0
-        s["reussis"] += l["reussis"] or 0
-        s["_enseignants"] |= set(l["_enseignant_ids"])
-        s["mc_ids"] += l["mc_ids"]
-        s["sans_emploi_du_temps"] += l["sans_emploi_du_temps"]
-    s.pop("dues_calculees_corrigees")
-    return s
+def _total(lignes, cle, libelle, attendu):
+    from services.fiche_suivi_services import agreger
+    return _ligne_bilan(agreger([l["_agregat"] for l in lignes]), cle, libelle, attendu, reussite=False)
 
 
-def synthese(etablissement, annee, trimestres, trimestre, resultats_mc, eval_total, corrections):
+def synthese(etablissement, annee, trimestres, trimestre, resultats_mc, eval_total, fiches=None):
+    """Fiche de synthèse : une ligne par discipline, regroupée par filière.
+    Une matière générale réunit ses fiches de toutes les filières (bloc ESG) ;
+    une matière professionnelle compte dans la filière de sa fiche."""
+    from services.fiche_suivi_services import agreger, calculer
+    if fiches is None:
+        fiches = calculer(etablissement, annee, trimestres, trimestre, resultats=resultats_mc)
     liens = liens_etablissement(etablissement.id)
-    mc_ids = [mc.id for mc in liens]
-    dues, programmees, hebdo = heures_par_mc(annee, trimestres, trimestre, mc_ids)
+    dues, programmees, hebdo = heures_par_mc(annee, trimestres, trimestre, [mc.id for mc in liens])
     total_dues, total_prog = sum(dues.values()), sum(programmees.values())
     index = trimestres.index(trimestre)
     attendu = (total_prog / total_dues) if total_dues else (index + 1) / len(trimestres)
 
-    # Absences cumulées jusqu'à la fin du trimestre.
-    absences = defaultdict(float)
-    for a in AbsenceEnseignant.query.filter(AbsenceEnseignant.etablissement_id == etablissement.id,
-                                            AbsenceEnseignant.annee_scolaire_id == annee.id,
-                                            AbsenceEnseignant.date <= borne_fin(trimestre)).all():
-        absences[a.matiere_classe_id] += float(a.heures)
-
-    prevus = {p.matiere_classe_id: p for p in ProgressionPrevue.query.filter(
-        ProgressionPrevue.annee_scolaire_id == annee.id, ProgressionPrevue.matiere_classe_id.in_(mc_ids or [0])).all()}
-    seq_ids = [s.id for t in trimestres[:index + 1] for s in t.sequences]
-    faits = defaultdict(lambda: dict.fromkeys(CHAMPS_PROGRESSION, 0))
-    for p in ProgressionSequence.query.filter(ProgressionSequence.sequence_id.in_(seq_ids or [0]),
-                                              ProgressionSequence.matiere_classe_id.in_(mc_ids or [0])).all():
-        for k in CHAMPS_PROGRESSION:
-            faits[p.matiere_classe_id][k] += getattr(p, k) or 0
-
     filieres = Filiere.query.filter_by(etablissement_id=etablissement.id).order_by(Filiere.ordre, Filiere.code).all()
     avec_filieres = bool(filieres)
-    classes = {c.id: c for c in Classe.query.filter(Classe.id.in_({mc.classe_id for mc in liens} or {0})).all()}
-    matieres = {m.id: m for m in Matiere.query.filter(Matiere.id.in_({mc.matiere_id for mc in liens} or {0})).all()}
+    groupes = {}
+    for f in fiches:
+        bloc = _cle_bloc(avec_filieres, f)
+        groupes.setdefault((bloc, f["matiere"]["id"]), []).append(f)
 
-    lignes = {}
-    for mc in liens:
-        classe, matiere = classes.get(mc.classe_id), matieres.get(mc.matiere_id)
-        if not classe or not matiere:
-            continue
-        bloc = _cle_bloc(avec_filieres, matiere, classe)
-        cle = f"{bloc}:{matiere.id}"
-        l = lignes.setdefault(cle, _ligne_synthese(matiere.libelle, cle) | {"bloc": bloc, "_enseignant_ids": set()})
-        l["mc_ids"].append(mc.id)
-        l["dues_calculees"] += dues.get(mc.id, 0)
-        l["programmees"] += programmees.get(mc.id, 0)
-        l["absences"] += absences.get(mc.id, 0)
-        l["hebdo"] += hebdo.get(mc.id, 0)
-        if not hebdo.get(mc.id):
-            l["sans_emploi_du_temps"] += 1
-        p = prevus.get(mc.id)
-        for k in CHAMPS_PROGRESSION:
-            l["prevus"][k] += getattr(p, k) if p else 0
-            l["faits"][k] += faits[mc.id][k]
-        r = resultats_mc.get(mc.id, [0, 0])
-        l["composes"] += r[0]
-        l["reussis"] += r[1]
-        l["_enseignant_ids"].add(mc.enseignant_id)
-        l["_enseignants"].add(mc.enseignant_id)
-
-    # Blocs, dans l'ordre : général, filières, sans filière.
     definitions = []
     if not avec_filieres:
         definitions.append(('tout', 'Toutes les disciplines', None, None))
@@ -596,42 +538,42 @@ def synthese(etablissement, annee, trimestres, trimestre, resultats_mc, eval_tot
 
     blocs, regroupements = [], {}
     for cle_bloc, libelle, code, regroupement in definitions:
-        brutes = sorted((l for l in lignes.values() if l["bloc"] == cle_bloc), key=lambda l: l["libelle"].lower())
-        if not brutes:
+        lignes = []
+        for (bloc, matiere_id), fs in groupes.items():
+            if bloc != cle_bloc:
+                continue
+            lignes.append(_ligne_bilan(agreger([f["total"] for f in fs]), f"{bloc}:{matiere_id}",
+                                       fs[0]["matiere"]["libelle"], attendu, fs))
+        if not lignes:
             continue
-        completes = []
-        for l in brutes:
-            c = _completer(l, attendu, corrections)
-            c["_enseignant_ids"] = l["_enseignant_ids"]
-            completes.append(c)
-        total = _completer(_somme(completes, f"TOTAL {code or libelle}", f"total:{cle_bloc}"), attendu, reussite=False)
+        lignes.sort(key=lambda l: l["libelle"].lower())
         blocs.append({"cle": cle_bloc, "code": code, "libelle": libelle, "regroupement": regroupement,
-                      "lignes": completes, "total": total})
+                      "lignes": lignes, "total": _total(lignes, f"total:{cle_bloc}", f"TOTAL {code or libelle}", attendu)})
         if regroupement:
-            regroupements.setdefault(regroupement, []).extend(completes)
+            regroupements.setdefault(regroupement, []).extend(lignes)
 
     totaux_regroupements = []
     for nom, membres in regroupements.items():
         codes = [b["code"] for b in blocs if b["regroupement"] == nom]
-        totaux_regroupements.append(_completer(_somme(membres, f"TOTAL {nom} ({' + '.join(codes)})", f"regroupement:{nom}"),
-                                               attendu, reussite=False))
+        totaux_regroupements.append(_total(membres, f"regroupement:{nom}", f"TOTAL {nom} ({' + '.join(codes)})", attendu))
     toutes = [l for b in blocs for l in b["lignes"]]
-    total = _completer(_somme(toutes, "TOTAL DE L'ÉTABLISSEMENT", "total:etablissement"), attendu, reussite=False)
+    total = _total(toutes, "total:etablissement", "TOTAL DE L'ÉTABLISSEMENT", attendu)
     # Réussite de l'établissement : élèves (et non notes par matière), comme le bilan papier.
     total["composes"] = eval_total["presents"]["T"]
     total["reussis"] = eval_total["moyens"]["T"]
-    total["taux_reussite"] = eval_total["taux"]["T"]
-    for b in blocs:
-        for l in b["lignes"]:
-            l.pop("_enseignant_ids", None)
+    total["taux"]["reussite"] = eval_total["taux"]["T"]
+    total["etats"]["reussite"] = _etat_reussite(total["taux"]["reussite"])
+    for l in toutes + [b["total"] for b in blocs] + totaux_regroupements + [total]:
+        l.pop("_agregat", None)
 
-    feries, complet = calendrier(annee, trimestres)
+    _, complet = calendrier(annee, trimestres)
     return {
         "attendu": round(attendu * 100, 1),
         "calendrier_complet": complet,
         "semaines_par_trimestre_defaut": SEMAINES_PAR_TRIMESTRE_DEFAUT,
         "avec_filieres": avec_filieres,
         "blocs": blocs, "regroupements": totaux_regroupements, "total": total,
+        "fiches": {"completes": sum(1 for f in fiches if f["etat"] == 'complete'), "total": len(fiches)},
         "sans_emploi_du_temps": sum(1 for mc in liens if not hebdo.get(mc.id)),
         "nb_matieres_classe": len(liens),
     }
@@ -644,8 +586,8 @@ def synthese(etablissement, annee, trimestres, trimestre, resultats_mc, eval_tot
 LIBELLES_INDICATEURS = {
     'heures': ("Couverture des heures", 'bx-time-five'),
     'programmes': ("Couverture des programmes", 'bx-book-open'),
-    'tp': ("Réalisation des TP en présentiel", 'bx-wrench'),
     'lecons_digitalisees': ("Leçons digitalisées", 'bx-laptop'),
+    'tp': ("Réalisation des TP en présentiel", 'bx-wrench'),
     'tp_digitalises': ("TP digitalisés", 'bx-desktop'),
     'assiduite': ("Assiduité des enseignants", 'bx-user-check'),
 }
@@ -653,10 +595,22 @@ LIBELLES_INDICATEURS = {
 QUALIFICATIFS = {'ok': "dans les temps", 'retard': "en léger retard", 'retard_important': "en retard important"}
 
 
-def analyse(syn, absences_par_enseignant, textes):
+def _n(v):
+    return fr(v, 0) if isinstance(v, float) else str(v if v is not None else 0)
+
+
+def _pl(n, singulier, pluriel):
+    return f"{n or 0} {singulier if (n or 0) <= 1 else pluriel}"
+
+
+def analyse(syn, textes):
+    """Un paragraphe par indicateur, dans l'ordre du document : heures,
+    programmes, leçons digitalisées, TP, TP digitalisés, assiduité."""
     t = syn["total"]
+    v, tx = t["valeurs"], t["taux"]
     attendu = syn["attendu"]
-    nb_retard = sum(1 for b in syn["blocs"] for l in b["lignes"] if l["etats"]["lecons"] == 'retard_important')
+    lignes = [l for b in syn["blocs"] for l in b["lignes"]]
+    nb_retard = sum(1 for l in lignes if l["etats"]["lecons"] == 'retard_important')
 
     def indic(cle, valeur, reference, etat, texte):
         libelle, icone = LIBELLES_INDICATEURS[cle]
@@ -665,126 +619,88 @@ def analyse(syn, absences_par_enseignant, textes):
                 "texte_genere": texte, "texte": textes.get(cle) or texte, "retouche": bool(textes.get(cle))}
 
     def sans_donnees(quoi):
-        return f"Aucune donnée n'a encore été saisie pour {quoi}."
+        return f"Les fiches de suivi ne renseignent pas encore {quoi}."
+
+    def etat(x):
+        return _etat(x and x / 100, attendu / 100)
 
     out = []
-    v = t["taux_heures"]
-    out.append(indic('heures', v, attendu, _etat(v and v / 100, attendu / 100),
-                     sans_donnees("les heures (emploi du temps vide)") if v is None else
-                     f"Le taux de couverture des heures d'enseignement est de {fr(v)} %. À cette date, on attend environ"
-                     f" {fr(attendu, 0)} % : le volume horaire est {QUALIFICATIFS[_etat(v / 100, attendu / 100)]}."
-                     + (f" Les {fr(t['absences'], 0)} heures d'absence des enseignants expliquent l'essentiel de l'écart."
-                        if t["absences"] else "")))
-    v = t["taux_lecons"]
-    e = _etat(v and v / 100, attendu / 100)
-    out.append(indic('programmes', v, attendu, e,
-                     sans_donnees("les leçons prévues") if v is None else
-                     f"Le taux de couverture des programmes est de {fr(v)} % pour environ {fr(attendu, 0)} % attendus :"
-                     f" les programmes sont {QUALIFICATIFS[e]}."
+    x = tx["heures"]
+    out.append(indic('heures', x, attendu, etat(x),
+                     sans_donnees("les heures dues") if x is None else
+                     f"Le taux de couverture des heures d'enseignement est de {fr(x)} % ({_n(v['heures_faites'])} heures"
+                     f" faites sur {_n(v['heures_dues'])} dues). À cette date, on attend environ {fr(attendu, 0)} % :"
+                     f" le volume horaire est {QUALIFICATIFS[etat(x)]}."))
+    x = tx["lecons"]
+    out.append(indic('programmes', x, attendu, etat(x),
+                     sans_donnees("les leçons prévues") if x is None else
+                     f"Le taux de couverture des programmes est de {fr(x)} % ({_pl(v['lecons_faites'], 'leçon faite', 'leçons faites')} sur"
+                     f" {v['lecons_prevues']} prévue{'s' if v['lecons_prevues'] > 1 else ''}) pour environ {fr(attendu, 0)} % attendus : les programmes sont"
+                     f" {QUALIFICATIFS[etat(x)]}."
                      + (f" {nb_retard} discipline{'s sont' if nb_retard > 1 else ' est'} en retard important."
                         if nb_retard else "")))
-    v = t["taux_tp"]
-    e = _etat(v and v / 100, attendu / 100)
-    out.append(indic('tp', v, attendu, e,
-                     sans_donnees("les TP prévus") if v is None else
-                     f"Le taux de réalisation des TP en présentiel est de {fr(v)} % ({t['faits']['tp']} TP faits sur"
-                     f" {t['prevus']['tp']} prévus) : il est {QUALIFICATIFS[e]}."))
-    v = t["taux_lecons_digitalisees"]
-    e = _etat(v and v / 100, attendu / 100)
-    out.append(indic('lecons_digitalisees', v, attendu, e,
-                     sans_donnees("les leçons digitalisées") if v is None else
-                     f"{t['faits']['lecons_digitalisees']} leçons digitalisées ont été faites sur"
-                     f" {t['prevus']['lecons_digitalisees']} prévues, soit {fr(v)} %."
-                     + (" Ce point est à améliorer." if e != 'ok' else " C'est conforme au calendrier.")))
-    v = t["taux_tp_digitalises"]
-    e = _etat(v and v / 100, attendu / 100)
-    out.append(indic('tp_digitalises', v, attendu, e,
-                     sans_donnees("les TP digitalisés") if v is None else
-                     f"Le taux de réalisation des TP digitalisés est de {fr(v)} % ({t['faits']['tp_digitalises']} sur"
-                     f" {t['prevus']['tp_digitalises']})." + (" Il est à améliorer." if e != 'ok' else "")))
-    v = t["presence"]
-    e = _etat_presence(v and v / 100)
-    principaux = [a for a in absences_par_enseignant if a["heures"]][:2]
-    out.append(indic('assiduite', v, 100, e,
-                     sans_donnees("l'emploi du temps") if v is None else
-                     f"Le taux de présence des enseignants est de {fr(v)} % ({fr(t['absences'], 0)} heures d'absence sur"
-                     f" {fr(t['programmees'], 0)} heures programmées)."
-                     + (" " + " ; ".join(f"{a['nom']} : {fr(a['heures'], 0)} h" for a in principaux) + "."
-                        if principaux else " Aucune absence n'a été signalée.")))
+    x = tx["lecons_digitalisees"]
+    out.append(indic('lecons_digitalisees', x, attendu, etat(x),
+                     sans_donnees("les leçons digitalisées") if x is None else
+                     f"{_pl(v['lecons_dig_faites'], 'leçon digitalisée a', 'leçons digitalisées ont')} été faite"
+                     f"{'s' if (v['lecons_dig_faites'] or 0) > 1 else ''} sur {v['lecons_dig_prevues']} prévue"
+                     f"{'s' if v['lecons_dig_prevues'] > 1 else ''}, soit {fr(x)} %." + (" Ce point est à améliorer." if etat(x) != 'ok'
+                                                     else " C'est conforme au calendrier.")))
+    x = tx["tp"]
+    out.append(indic('tp', x, attendu, etat(x),
+                     sans_donnees("les TP prévus") if x is None else
+                     f"Le taux de réalisation des TP en présentiel est de {fr(x)} % ({_pl(v['tp_faits'], 'TP fait', 'TP faits')} sur"
+                     f" {v['tp_prevus']} prévu{'s' if v['tp_prevus'] > 1 else ''}) : il est {QUALIFICATIFS[etat(x)]}."))
+    x = tx["tp_digitalises"]
+    out.append(indic('tp_digitalises', x, attendu, etat(x),
+                     sans_donnees("les TP digitalisés") if x is None else
+                     f"Le taux de réalisation des TP digitalisés est de {fr(x)} % ({v['tp_dig_faits'] or 0} sur"
+                     f" {v['tp_dig_prevus']})." + (" Il est à améliorer." if etat(x) != 'ok' else "")))
+    x = tx["assiduite"]
+    e = _etat_presence(x and x / 100)
+    absents = sorted((l for l in lignes if l["valeurs"]["effectif"] and
+                      (l["valeurs"]["en_poste"] or 0) < l["valeurs"]["effectif"]), key=lambda l: l["libelle"].lower())
+    out.append(indic('assiduite', x, 100, e,
+                     sans_donnees("l'effectif des enseignants") if x is None else
+                     f"Le taux d'assiduité des enseignants est de {fr(x)} % ({v['en_poste']} en poste sur un effectif de"
+                     f" {v['effectif']})."
+                     + (" Postes non tenus : " + ", ".join(
+                         f"{l['libelle']} ({l['valeurs']['effectif'] - (l['valeurs']['en_poste'] or 0)})"
+                         for l in absents[:4]) + "." if absents else " Tous les enseignants sont en poste.")))
 
-    lignes = [l for b in syn["blocs"] for l in b["lignes"]]
     vigilance = []
-    retards = sorted((l for l in lignes if l["taux_lecons"] is not None and l["etats"]["lecons"] == 'retard_important'),
-                     key=lambda l: l["taux_lecons"])[:3]
+    retards = sorted((l for l in lignes if l["taux"]["lecons"] is not None and l["etats"]["lecons"] == 'retard_important'),
+                     key=lambda l: l["taux"]["lecons"])[:3]
     if retards:
         vigilance.append("Programmes les plus en retard : "
-                         + ", ".join(f"{l['libelle']} ({fr(l['taux_lecons'], 0)} %)" for l in retards) + ".")
-    faibles = sorted((l for l in lignes if l["composes"] and l["composes"] >= 10 and l["taux_reussite"] is not None
-                      and l["taux_reussite"] < 50), key=lambda l: l["taux_reussite"])[:3]
+                         + ", ".join(f"{l['libelle']} ({fr(l['taux']['lecons'], 0)} %)" for l in retards) + ".")
+    faibles = sorted((l for l in lignes if l["composes"] and l["composes"] >= 10 and l["taux"]["reussite"] is not None
+                      and l["taux"]["reussite"] < 50), key=lambda l: l["taux"]["reussite"])[:3]
     if faibles:
         heures_ok = all(l["etats"]["heures"] == 'ok' for l in faibles)
         vigilance.append("Taux de réussite les plus faibles : "
-                         + ", ".join(f"{l['libelle']} ({fr(l['taux_reussite'], 1)} %)" for l in faibles) + "."
+                         + ", ".join(f"{l['libelle']} ({fr(l['taux']['reussite'], 1)} %)" for l in faibles) + "."
                          + (" Les heures y sont pourtant faites : la difficulté porte sur les apprentissages."
                             if heures_ok else ""))
-    for l in lignes:
-        if l["programmees"] and l["absences"] / l["programmees"] >= 0.15:
-            vigilance.append(f"{l['libelle']} : {fr(l['absences'], 0)} h d'absence sur {fr(l['programmees'], 0)} programmées"
-                             + (f", et seulement {fr(l['taux_reussite'], 1)} % de réussite."
-                                if l["taux_reussite"] is not None and l["taux_reussite"] < 50 else "."))
+    heures_faibles = sorted((l for l in lignes if l["etats"]["heures"] == 'retard_important'),
+                            key=lambda l: l["taux"]["heures"])[:3]
+    if heures_faibles:
+        vigilance.append("Heures les moins couvertes : "
+                         + ", ".join(f"{l['libelle']} ({fr(l['taux']['heures'], 0)} %)" for l in heures_faibles) + ".")
     return {"indicateurs": out, "vigilance": vigilance[:5]}
 
 
 # ---------------------------------------------------------------------------
-# Étapes, absences par enseignant, progressions manquantes
+# Étapes
 # ---------------------------------------------------------------------------
 
 def _nom_enseignant(e):
     return f"{(e.nom or '').upper()} {(e.prenom or '').title()}".strip() if e else '—'
 
 
-def absences_par_enseignant(etablissement_id, annee, trimestres, trimestre):
-    """Heures d'absence cumulées par enseignant jusqu'à la fin du trimestre (ordre décroissant)."""
-    totaux = defaultdict(float)
-    for ens_id, heures in (db.session.query(AbsenceEnseignant.enseignant_id, AbsenceEnseignant.heures)
-                           .filter(AbsenceEnseignant.etablissement_id == etablissement_id,
-                                   AbsenceEnseignant.annee_scolaire_id == annee.id,
-                                   AbsenceEnseignant.date <= borne_fin(trimestre)).all()):
-        totaux[ens_id] += float(heures)
-    enseignants = {e.id: e for e in Enseignant.query.filter(Enseignant.id.in_(totaux.keys() or [0])).all()}
-    return sorted(({"enseignant_id": i, "nom": _nom_enseignant(enseignants.get(i)), "heures": h}
-                   for i, h in totaux.items()), key=lambda a: -a["heures"])
-
-
-def progressions_manquantes(etablissement_id, annee, trimestre):
-    """Enseignants dont la progression n'est pas complète pour le trimestre :
-    prévus de l'année et réalisé de chaque séquence du trimestre."""
-    liens = liens_etablissement(etablissement_id)
-    seq_ids = [s.id for s in trimestre.sequences]
-    mc_ids = [mc.id for mc in liens]
-    prevus = {p.matiere_classe_id for p in ProgressionPrevue.query.filter(
-        ProgressionPrevue.annee_scolaire_id == annee.id, ProgressionPrevue.matiere_classe_id.in_(mc_ids or [0])).all()}
-    saisies = {(p.matiere_classe_id, p.sequence_id) for p in ProgressionSequence.query.filter(
-        ProgressionSequence.sequence_id.in_(seq_ids or [0]), ProgressionSequence.matiere_classe_id.in_(mc_ids or [0])).all()}
-    par_enseignant = defaultdict(list)
-    for mc in liens:
-        par_enseignant[mc.enseignant_id].append(mc)
-    enseignants = {e.id: e for e in Enseignant.query.filter(Enseignant.id.in_(par_enseignant.keys() or [0])).all()}
-    manquants = []
-    for ens_id, mcs in par_enseignant.items():
-        incomplet = [mc for mc in mcs if mc.id not in prevus or any((mc.id, s) not in saisies for s in seq_ids)]
-        if incomplet:
-            e = enseignants.get(ens_id)
-            manquants.append({"enseignant_id": ens_id, "nom": _nom_enseignant(e),
-                              "utilisateur_id": e.utilisateur_id if e else None, "manquantes": len(incomplet)})
-    manquants.sort(key=lambda m: m["nom"])
-    return len(par_enseignant), manquants
-
-
-def etapes(etablissement, annee, trimestre, sanctions_classes, bt):
+def etapes(etablissement, annee, trimestre, sanctions_classes, bt, suivi_fiches):
     sequences = trier_sequences(trimestre.sequences)
     ouvertes = [s.libelle for s in sequences if not s.est_verrouillee()]
-    total_ens, manquants = progressions_manquantes(etablissement.id, annee, trimestre)
     debut = trimestre.date_debut or date.min
     q = AbsenceEnseignant.query.filter(AbsenceEnseignant.etablissement_id == etablissement.id,
                                        AbsenceEnseignant.annee_scolaire_id == annee.id,
@@ -792,16 +708,21 @@ def etapes(etablissement, annee, trimestre, sanctions_classes, bt):
     derniere = q.order_by(AbsenceEnseignant.cree_le.desc()).first()
     sans_conseil = [c["classe"] for c in sanctions_classes if not c["valide"]]
     raisons = bt.lire('avis_raisons', []) if bt else []
+    s = suivi_fiches
+    detail_fiches = f"{s['completes']} fiche{'s' if s['completes'] > 1 else ''} complète{'s' if s['completes'] > 1 else ''} sur {s['total']}"
+    if s["sans_animateur"]:
+        detail_fiches += f" · {s['sans_animateur']} sans animateur"
     return [
         {"cle": "notes", "libelle": "Notes",
          "etat": 'ok' if sequences and not ouvertes else 'warn',
          "detail": ("Aucune séquence dans ce trimestre" if not sequences else
                     f"Séquences {', '.join(s.libelle for s in sequences)} clôturées" if not ouvertes else
                     f"Saisie encore ouverte : {', '.join(ouvertes)}")},
-        {"cle": "progressions", "libelle": "Progressions",
-         "etat": 'ok' if not manquants else 'warn',
-         "detail": f"{total_ens - len(manquants)} enseignant{'s' if total_ens - len(manquants) > 1 else ''} sur {total_ens} ont saisi",
-         "fait": total_ens - len(manquants), "total": total_ens, "manquants": manquants},
+        {"cle": "fiches", "libelle": "Fiches de suivi",
+         "etat": 'ok' if s["total"] and s["completes"] == s["total"] else 'warn',
+         "detail": detail_fiches if s["total"] else "Aucune matière enseignée",
+         "fait": s["completes"], "total": s["total"], "manquants": s["manquants"],
+         "sans_animateur": s["sans_animateur"]},
         {"cle": "absences", "libelle": "Absences enseignants",
          "etat": 'ok' if derniere else 'info',
          "detail": (f"Dernière saisie le {derniere.date.strftime('%d/%m')}" + (f" par {derniere.signale_par}" if derniere.signale_par else "")
@@ -816,7 +737,6 @@ def etapes(etablissement, annee, trimestre, sanctions_classes, bt):
          "etat": 'ok' if raisons or (bt and bt.avis_intro) else 'todo',
          "detail": f"{len(raisons)} raison{'s' if len(raisons) > 1 else ''} saisie{'s' if len(raisons) > 1 else ''}" if raisons else "Pas encore rédigé"},
     ]
-
 
 # ---------------------------------------------------------------------------
 # Bilan complet
@@ -850,12 +770,11 @@ def suggestions_raisons(etablissement_id, exclure_trimestre_id=None):
     return out
 
 
-def construire_bilan(etablissement, annee_id, trimestre_id, avec_precedent=True):
+def construire_bilan(etablissement, annee_id, trimestre_id, avec_precedent=True, avec_annexes=False):
     annee, trimestres, trimestre = annee_et_trimestre(etablissement, annee_id, trimestre_id)
     if not trimestre.sequences:
         raise BilanErreur("Ce trimestre n'a encore aucune séquence : rien à analyser.")
     bt = bilan_trimestre(etablissement.id, trimestre.id)
-    corrections = bt.lire('heures_corrigees', {}) if bt else {}
 
     evals, resultats_mc, sanctions_classes = evaluations(etablissement, annee, trimestre)
     index = trimestres.index(trimestre)
@@ -863,9 +782,10 @@ def construire_bilan(etablissement, annee_id, trimestre_id, avec_precedent=True)
         taux, moyenne = _taux_global(etablissement, annee, trimestres[index - 1])
         evals["resume"]["precedent"] = {"libelle": trimestres[index - 1].libelle, "taux": taux, "moyenne": moyenne}
 
-    syn = synthese(etablissement, annee, trimestres, trimestre, resultats_mc, evals["total"], corrections)
-    absences = absences_par_enseignant(etablissement.id, annee, trimestres, trimestre)
-    ana = analyse(syn, absences, bt.lire('analyse_textes', {}) if bt else {})
+    from services.fiche_suivi_services import calculer, suivi
+    fiches = calculer(etablissement, annee, trimestres, trimestre, resultats=resultats_mc)
+    syn = synthese(etablissement, annee, trimestres, trimestre, resultats_mc, evals["total"], fiches)
+    ana = analyse(syn, bt.lire('analyse_textes', {}) if bt else {})
 
     style = bt.commentaire_style if bt else 'courant'
     formule = bt.commentaire_formule if bt else 0
@@ -882,7 +802,12 @@ def construire_bilan(etablissement, annee_id, trimestre_id, avec_precedent=True)
                        f"sont estimées sur {SEMAINES_PAR_TRIMESTRE_DEFAUT} semaines par trimestre.")
     if syn["sans_emploi_du_temps"]:
         alertes.append(f"{syn['sans_emploi_du_temps']} matière(s)-classe(s) sur {syn['nb_matieres_classe']} n'ont aucun "
-                       f"cours dans l'emploi du temps : leurs heures dues valent 0 (corrigez-les si besoin).")
+                       f"cours dans l'emploi du temps : leurs heures dues ne sont pas proposées sur les fiches de suivi.")
+    if syn["fiches"]["total"] and syn["fiches"]["completes"] < syn["fiches"]["total"]:
+        reste = syn["fiches"]["total"] - syn["fiches"]["completes"]
+        alertes.append(f"{reste} fiche{'s' if reste > 1 else ''} de suivi sur {syn['fiches']['total']} "
+                       f"{'ne sont' if reste > 1 else 'n’est'} pas complète{'s' if reste > 1 else ''} : la synthèse reprend "
+                       f"les chiffres disponibles (valeurs proposées ou du trimestre précédent).")
 
     avis = {
         "intro": (bt.avis_intro if bt and bt.avis_intro else intro_avis(evals["resume"]["taux"])),
@@ -893,26 +818,29 @@ def construire_bilan(etablissement, annee_id, trimestre_id, avec_precedent=True)
     }
 
     etab = etablissement.to_dict()
-    return {
+    data = {
         "etablissement": etab,
         "annee": {"id": annee.id, "libelle": annee.libelle},
         "trimestre": {"id": trimestre.id, "libelle": trimestre.libelle, "rang": index + 1,
                       "date_debut": trimestre.date_debut.isoformat() if trimestre.date_debut else None,
                       "date_fin": trimestre.date_fin.isoformat() if trimestre.date_fin else None},
-        "etapes": etapes(etablissement, annee, trimestre, sanctions_classes, bt),
+        "etapes": etapes(etablissement, annee, trimestre, sanctions_classes, bt,
+                         suivi(etablissement, annee, trimestres, trimestre, fiches)),
         "alertes": alertes,
         "evaluations": evals,
         "commentaire": commentaire,
         "synthese": syn,
         "analyse": ana,
-        "absences_enseignants": absences,
         "avis": avis,
         "genere_le": datetime.now().strftime('%d/%m/%Y %H:%M'),
     }
+    if avec_annexes:
+        data["annexes"] = fiches
+    return data
 
 
 # ---------------------------------------------------------------------------
-# Écritures (commentaire, analyse, heures dues, avis)
+# Écritures (commentaire, analyse, avis)
 # ---------------------------------------------------------------------------
 
 def _texte(valeur, maxi=5000):
@@ -953,28 +881,6 @@ def enregistrer_analyse(etablissement_id, trimestre, data):
     else:
         textes.pop(cle, None)
     bt.ecrire('analyse_textes', textes)
-    db.session.commit()
-
-
-def enregistrer_heures_dues(etablissement_id, trimestre, data, auteur):
-    cle = data.get('cle')
-    if not isinstance(cle, str) or ':' not in cle or len(cle) > 80:
-        raise BilanErreur("Ligne invalide")
-    bt = bilan_trimestre(etablissement_id, trimestre.id, creer=True)
-    corrections = bt.lire('heures_corrigees', {})
-    valeur = data.get('valeur')
-    if valeur in (None, ''):
-        corrections.pop(cle, None)
-    else:
-        try:
-            valeur = round(float(valeur), 1)
-        except (TypeError, ValueError):
-            raise BilanErreur("Nombre d'heures invalide")
-        if valeur < 0 or valeur > 100000:
-            raise BilanErreur("Nombre d'heures invalide")
-        corrections[cle] = {"valeur": valeur, "motif": _texte(data.get('motif'), 255), "par": auteur,
-                            "le": datetime.now().strftime('%d/%m/%Y à %H:%M')}
-    bt.ecrire('heures_corrigees', corrections)
     db.session.commit()
 
 
@@ -1028,7 +934,9 @@ def sanctions_classe(etablissement, classe_id, trimestre_id, classe_ids_restrict
             "conduite": s.conduite if s else None,
             "valide": s is not None,
         })
-    return {"classe": data["classe"], "trimestre": {"id": trimestre.id, "libelle": trimestre.libelle},
+    classe = db.session.get(Classe, classe_id)
+    return {"classe": {"id": classe.id, "label": classe_nom_court(classe)},
+            "trimestre": {"id": trimestre.id, "libelle": trimestre.libelle},
             "valide": bool(bulletins) and all(e["valide"] for e in eleves), "eleves": eleves}
 
 

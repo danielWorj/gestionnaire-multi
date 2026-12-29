@@ -273,6 +273,11 @@ def get_current_user():
     if data['role'] and data['role']['libelle'] == 'Enseignant':
         from services.pedagogie_services import classe_ids_titulaire
         data['est_titulaire'] = bool(classe_ids_titulaire(identity))
+        # Animateur pédagogique : des matières lui sont confiées (fiches de suivi).
+        from services.fiche_suivi_services import matieres_animees
+        from services.pedagogie_services import resolve_enseignant_profil
+        profil = resolve_enseignant_profil(identity)
+        data['est_animateur'] = bool(profil and matieres_animees(profil.id))
     return jsonify(data), 200
 
 

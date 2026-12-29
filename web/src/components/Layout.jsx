@@ -53,8 +53,7 @@ export const MENU_SECTIONS = [
       { to: '/enseignant/notes', label: 'Notes', icon: 'bx-edit', roles: ['Enseignant'] },
       { to: '/enseignant/classes', label: 'Mes classes', icon: 'bx-group', roles: ['Enseignant'] },
       { to: '/enseignant/epreuves', label: 'Épreuves', icon: 'bx-file', roles: ['Enseignant'] },
-      { to: '/enseignant/progression', label: 'Ma progression', icon: 'bx-trending-up', roles: ['Enseignant'] },
-      { to: '/progressions', label: 'Progressions', icon: 'bx-trending-up', roles: [...ADMIN, ...CENSEUR] },
+      { to: '/fiches-suivi', label: 'Fiches de suivi', icon: 'bx-clipboard', roles: [...ADMIN, 'Censeur', 'Animateur'] },
       { to: '/absences-enseignants', label: 'Absences enseignants', icon: 'bx-user-x', roles: [...ADMIN, ...CENSEUR] },
     ],
   },
@@ -102,11 +101,12 @@ export const MENU_SECTIONS = [
 ];
 
 // Rôles d'un élément de menu / d'une route. 'Titulaire' désigne un
-// Enseignant titulaire (professeur principal) d'au moins une classe.
-export const roleAutorise = (roles, user) => {
-  const role = roleDe(user);
-  return roles.includes(role) || (role === 'Enseignant' && Boolean(user?.est_titulaire) && roles.includes('Titulaire'));
-};
+// Enseignant titulaire (professeur principal) d'au moins une classe,
+// 'Animateur' un Enseignant animateur pédagogique (matières confiées).
+export const pseudoRoles = (user) => (roleDe(user) === 'Enseignant'
+  ? [user?.est_titulaire && 'Titulaire', user?.est_animateur && 'Animateur'].filter(Boolean) : []);
+
+export const roleAutorise = (roles, user) => [roleDe(user), ...pseudoRoles(user)].some((r) => roles.includes(r));
 
 export const roleDe = (user) => (user?.type === 'superadmin' ? 'SuperAdmin' : user?.role?.libelle || user?.role || '');
 
@@ -126,8 +126,8 @@ export default function Layout() {
 
   const role = roleDe(user);
   // Rôles servant au filtrage du menu : le rôle actif, plus « Titulaire »
-  // pour un enseignant professeur principal (cf. roleAutorise).
-  const rolesMenu = role === 'Enseignant' && user?.est_titulaire ? [role, 'Titulaire'] : [role];
+  // (professeur principal) et « Animateur » (cf. roleAutorise).
+  const rolesMenu = [role, ...pseudoRoles(user)];
   const roleLabel = role === 'SuperAdmin' ? 'SuperAdmin' : role ? roleInfo(role).label : 'Compte';
   const multiRoles = (user?.roles?.length || 0) > 1;
   // Notifications : comptes d'établissement, dans leur espace actif.

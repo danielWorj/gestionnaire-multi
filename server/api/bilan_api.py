@@ -10,12 +10,11 @@ from models.authentification_models import SuperAdmin, Utilisateur
 from models.structure_models import Etablissement
 from services import absence_enseignant_services as absences
 from services import filiere_services as filieres
-from services import progression_services as progressions
+from services import fiche_suivi_services as fiches
 from services.bilan_services import (
-    BilanErreur, construire_bilan, enregistrer_analyse, enregistrer_avis, enregistrer_commentaire,
-    enregistrer_heures_dues, periodes, trimestre_scope,
+    BilanErreur, construire_bilan, enregistrer_analyse, enregistrer_avis, enregistrer_commentaire, periodes,
+    trimestre_scope,
 )
-from services.evaluation_services import resolve_enseignant_matiere_classe_ids
 from services.pedagogie_services import resolve_enseignant_profil
 from services.structure_services import LOGOS_DIR
 
@@ -28,19 +27,25 @@ from services.structure_services import LOGOS_DIR
 #     GET  docx?annee_scolaire_id=&trimestre_id=      -> document Word
 #     PUT  <trimestre_id>/commentaire  {style, formule, texte|null}
 #     PUT  <trimestre_id>/analyse      {cle, texte|null}
-#     PUT  <trimestre_id>/heures-dues  {cle, valeur|null, motif}
 #     PUT  <trimestre_id>/avis         {intro, raisons[], mesures[]}   (chef d'établissement)
-#     POST <trimestre_id>/relancer     {annee_scolaire_id}  -> notifie les enseignants en retard
+#     POST <trimestre_id>/relancer                    -> notifie les animateurs en retard
 #     GET  configuration?annee_scolaire_id=   filières, classes, matières, jours non travaillés
+#     GET  configuration/animateurs            animateurs pédagogiques et leurs matières
 #     POST/PUT/DELETE configuration/...       (chef d'établissement)
 #
-#   /api/progressions/             Enseignant (ses matières-classes), Surveillant, Censeur, Admin, SuperAdmin
+#   /api/fiches-suivi/             Animateur pédagogique (Enseignant : ses matières), Censeur, Admin, SuperAdmin
+#     GET trimestres?annee_scolaire_id=
+#     GET ?trimestre_id=                                  fiches du trimestre (état, par matière)
+#     GET fiche?trimestre_id=&matiere_id=&filiere_id=     une fiche (lignes par niveau, totaux)
+#     GET fiche/docx?…                                    l'annexe en Word
+#     PUT fiche   {trimestre_id, matiere_id, filiere_id, niveau_cle, champ, valeur|null}
+#     PUT fiche/sans-tp {trimestre_id, matiere_id, filiere_id, sans_tp}
 #   /api/absences-enseignants/     Censeur, Surveillant, Admin, SuperAdmin
 # ---------------------------------------------------------------------------
 
 ADMIN = ("Admin", "SuperAdmin")
 ROLES_BILAN = ADMIN + ("Censeur",)
-ROLES_PROGRESSION = ADMIN + ("Censeur", "Surveillant", "Enseignant")
+ROLES_FICHES = ADMIN + ("Censeur", "Enseignant")
 ROLES_ABSENCES = ADMIN + ("Censeur", "Surveillant")
 
 
@@ -125,7 +130,7 @@ def bilan_docx():
     from services.bilan_docx import generer_docx
     etablissement = _etablissement()
     data = construire_bilan(etablissement, request.args.get("annee_scolaire_id", type=int),
-                            request.args.get("trimestre_id", type=int))
+                            request.args.get("trimestre_id", type=int), avec_annexes=True)
     data["etablissement"]["bp_numero"] = re.sub(r'^\s*(B\.?\s*P\.?|P\.?\s*O\.?\s*Box)\s*', '',
                                                 data["etablissement"].get("bp") or '', flags=re.I)
     logo = Path(LOGOS_DIR) / etablissement.logo if etablissement.logo else None
@@ -151,13 +156,6 @@ def bilan_analyse(trimestre_id):
     return jsonify({"ok": True}), 200
 
 
-@bilan_bp.route('/<int:trimestre_id>/heures-dues', methods=['PUT'])
-def bilan_heures_dues(trimestre_id):
-    etablissement = _etablissement()
-    enregistrer_heures_dues(etablissement.id, _trimestre(etablissement, trimestre_id), _corps(), _auteur())
-    return jsonify({"ok": True}), 200
-
-
 @bilan_bp.route('/<int:trimestre_id>/avis', methods=['PUT'])
 def bilan_avis(trimestre_id):
     etablissement = _etablissement()
@@ -168,7 +166,7 @@ def bilan_avis(trimestre_id):
 @bilan_bp.route('/<int:trimestre_id>/relancer', methods=['POST'])
 def bilan_relancer(trimestre_id):
     etablissement = _etablissement()
-    return jsonify(progressions.relancer(etablissement, _corps().get('annee_scolaire_id'), trimestre_id)), 200
+    return jsonify(fiches.relancer(etablissement, _trimestre(etablissement, trimestre_id).id)), 200
 
 
 # --- Configuration -----------------------------------------------------------
@@ -206,6 +204,25 @@ def config_matiere(matiere_id):
     return jsonify({"ok": True}), 200
 
 
+@bilan_bp.route('/configuration/animateurs', methods=['GET'])
+def config_animateurs():
+    return jsonify(fiches.animateurs(_etablissement().id)), 200
+
+
+@bilan_bp.route('/configuration/animateurs/<int:enseignant_id>', methods=['PUT'])
+def config_animateur_designer(enseignant_id):
+    etablissement = _etablissement()
+    fiches.designer(etablissement.id, enseignant_id, _corps().get('matiere_ids'))
+    return jsonify(fiches.animateurs(etablissement.id)), 200
+
+
+@bilan_bp.route('/configuration/animateurs/<int:enseignant_id>', methods=['DELETE'])
+def config_animateur_retirer(enseignant_id):
+    etablissement = _etablissement()
+    fiches.retirer(etablissement.id, enseignant_id)
+    return jsonify(fiches.animateurs(etablissement.id)), 200
+
+
 @bilan_bp.route('/configuration/jours', methods=['POST'])
 def config_jour_ajouter():
     return jsonify({"ajoutes": filieres.ajouter_jour(_etablissement().id, _corps())}), 201
@@ -218,62 +235,82 @@ def config_jour_supprimer(jour_id):
 
 
 # ---------------------------------------------------------------------------
-# Progressions (leçons et TP)
+# Fiches de suivi pédagogique
 # ---------------------------------------------------------------------------
 
-progression_bp = Blueprint('progression_api', __name__, url_prefix='/api/progressions')
-_gestionnaire_erreurs(progression_bp)
+fiches_suivi_bp = Blueprint('fiches_suivi_api', __name__, url_prefix='/api/fiches-suivi')
+_gestionnaire_erreurs(fiches_suivi_bp)
 
 
-@progression_bp.before_request
+@fiches_suivi_bp.before_request
 @jwt_required()
-def _require_role_progression():
-    if _role() not in ROLES_PROGRESSION:
+def _require_role_fiches():
+    if _role() not in ROLES_FICHES:
         return jsonify({"erreur": "Accès non autorisé"}), 403
     return None
 
 
-def _mc_autorises():
-    """Enseignant : ses matières-classes ; personnel : toutes (None)."""
+def _matieres_autorisees():
+    """Animateur (Enseignant) : les matières qui lui sont confiées ; personnel : toutes (None)."""
     if _role() != "Enseignant":
         return None
     profil = resolve_enseignant_profil(int(get_jwt_identity()))
     if profil is None:
         raise BilanErreur("Aucun profil enseignant n'est relié à ce compte. "
                           "Contactez l'administration de votre établissement.", 404)
-    return resolve_enseignant_matiere_classe_ids(profil.id) or set()
+    matieres = fiches.matieres_animees(profil.id)
+    if not matieres:
+        raise BilanErreur("Aucune matière ne vous a été confiée comme animateur pédagogique.", 403)
+    return matieres
 
 
-@progression_bp.route('/sequences', methods=['GET'])
-def progression_sequences():
-    return jsonify(progressions.sequences(_etablissement().id, request.args.get("annee_scolaire_id", type=int))), 200
+@fiches_suivi_bp.route('/trimestres', methods=['GET'])
+def fiches_trimestres():
+    return jsonify(fiches.trimestres(_etablissement().id, request.args.get("annee_scolaire_id", type=int))), 200
 
 
-@progression_bp.route('/enseignants', methods=['GET'])
-def progression_enseignants():
-    if _role() == "Enseignant":
-        return jsonify([]), 200
-    return jsonify(progressions.enseignants(_etablissement().id)), 200
-
-
-@progression_bp.route('/', methods=['GET'])
-def progression_liste():
-    data = progressions.lister(_etablissement().id, request.args.get("annee_scolaire_id", type=int),
-                               request.args.get("sequence_id", type=int), _mc_autorises(),
-                               request.args.get("enseignant_id", type=int))
-    data["peut_corriger_verrou"] = _role() != "Enseignant"
+@fiches_suivi_bp.route('/', methods=['GET'])
+def fiches_liste():
+    autorisees = _matieres_autorisees()
+    data = fiches.lister(_etablissement(), request.args.get("trimestre_id", type=int), autorisees)
+    data["droits"] = {"relancer": _role() in ROLES_BILAN, "personnel": autorisees is None}
     return jsonify(data), 200
 
 
-@progression_bp.route('/prevus/<int:mc_id>', methods=['PUT'])
-def progression_prevus(mc_id):
-    return jsonify(progressions.enregistrer_prevus(_etablissement().id, mc_id, _corps(), _mc_autorises())), 200
+@fiches_suivi_bp.route('/fiche', methods=['GET'])
+def fiches_detail():
+    return jsonify(fiches.detail(_etablissement(), request.args, _matieres_autorisees())), 200
 
 
-@progression_bp.route('/sequence/<int:mc_id>', methods=['PUT'])
-def progression_sequence(mc_id):
-    return jsonify(progressions.enregistrer_sequence(_etablissement().id, mc_id, _corps(), _mc_autorises(),
-                                                     respecter_verrou=_role() == "Enseignant")), 200
+@fiches_suivi_bp.route('/fiche/docx', methods=['GET'])
+def fiches_docx():
+    from services.bilan_docx import generer_annexe
+    etablissement = _etablissement()
+    fiche = fiches.detail(etablissement, request.args, _matieres_autorisees())
+    logo = Path(LOGOS_DIR) / etablissement.logo if etablissement.logo else None
+    fichier = generer_annexe(etablissement.to_dict(), fiche, logo)
+    nom = f"fiche_suivi_{fiche['matiere']['libelle']}_{(fiche['filiere'] or {}).get('code') or ''}_{fiche['trimestre']['libelle']}"
+    nom = re.sub(r'[^A-Za-z0-9_.-]+', '_', unicodedata.normalize('NFKD', nom).encode('ascii', 'ignore').decode())
+    return Response(fichier.getvalue(),
+                    mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    headers={"Content-Disposition": f'attachment; filename="{nom}.docx"'})
+
+
+@fiches_suivi_bp.route('/fiche', methods=['PUT'])
+def fiches_saisir():
+    return jsonify(fiches.enregistrer(_etablissement(), _corps(), _auteur(), _matieres_autorisees())), 200
+
+
+@fiches_suivi_bp.route('/fiche/sans-tp', methods=['PUT'])
+def fiches_sans_tp():
+    return jsonify(fiches.enregistrer_sans_tp(_etablissement(), _corps(), _auteur(), _matieres_autorisees())), 200
+
+
+@fiches_suivi_bp.route('/relancer', methods=['POST'])
+def fiches_relancer():
+    if _role() not in ROLES_BILAN:
+        return jsonify({"erreur": "Accès non autorisé"}), 403
+    return jsonify(fiches.relancer(_etablissement(), _corps().get('trimestre_id'))), 200
 
 
 # ---------------------------------------------------------------------------
@@ -300,7 +337,7 @@ def absences_liste():
 
 @absence_enseignant_bp.route('/enseignants', methods=['GET'])
 def absences_enseignants():
-    return jsonify(progressions.enseignants(_etablissement().id)), 200
+    return jsonify(absences.enseignants(_etablissement().id)), 200
 
 
 @absence_enseignant_bp.route('/cours', methods=['GET'])

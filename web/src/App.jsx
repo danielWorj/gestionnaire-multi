@@ -47,7 +47,8 @@ const BulletinsPage = page(() => import('./pages/BulletinsPage'));
 const ProcesVerbalPage = page(() => import('./pages/ProcesVerbalPage'));
 const ConseilClassePage = page(() => import('./pages/ConseilClassePage'));
 const BilanPedagogiquePage = page(() => import('./pages/BilanPedagogiquePage'));
-const ProgressionPage = page(() => import('./pages/ProgressionPage'));
+const FichesSuiviPage = page(() => import('./pages/FichesSuiviPage'));
+const FicheSuiviPage = page(() => import('./pages/FicheSuiviPage'));
 const AbsencesEnseignantsPage = page(() => import('./pages/AbsencesEnseignantsPage'));
 const EnseignantNotesPage = page(() => import('./pages/EnseignantNotesPage'));
 const EnseignantHorairePage = page(() => import('./pages/EnseignantHorairePage'));
@@ -116,6 +117,8 @@ const ADMIN = ['Admin', 'SuperAdmin'];
 const CENSEUR = ['Censeur', 'Surveillant'];
 // Pseudo-rôle : enseignant titulaire d'une classe (cf. roleAutorise).
 const TITULAIRE = 'Titulaire';
+// Pseudo-rôle : enseignant animateur pédagogique (fiches de suivi).
+const ANIMATEUR = 'Animateur';
 // Secrétariat : élèves, parents et inscriptions (mêmes droits API que l'Admin
 // sur ces trois ressources, cf. server/api/inscription_api.py).
 const SCOLARITE = [...ADMIN, 'Secretaire'];
@@ -181,12 +184,13 @@ const PAGES = [
   // niveau, cycle ou établissement), comme /api/conseil.
   { path: 'conseil-de-classe', element: <ConseilClassePage />, roles: [...ADMIN, 'Censeur'] },
   // Bilan pédagogique trimestriel (cf. /api/bilan) : écran de vérification et
-  // génération du Word ; chacun saisit dans son espace (progressions des
-  // enseignants, absences des enseignants, sanctions du conseil de classe).
+  // génération du Word ; chacun saisit dans son espace (fiches de suivi des
+  // animateurs pédagogiques, absences des enseignants, sanctions du conseil).
+  // 'Animateur' : enseignant à qui des matières sont confiées (cf. roleAutorise).
   { path: 'bilan-pedagogique', element: <BilanPedagogiquePage />, roles: [...ADMIN, 'Censeur'] },
-  { path: 'progressions', element: <ProgressionPage />, roles: [...ADMIN, ...CENSEUR] },
+  { path: 'fiches-suivi', element: <FichesSuiviPage />, roles: [...ADMIN, 'Censeur', ANIMATEUR] },
+  { path: 'fiches-suivi/:matiere/:filiere', element: <FicheSuiviPage />, roles: [...ADMIN, 'Censeur', ANIMATEUR] },
   { path: 'absences-enseignants', element: <AbsencesEnseignantsPage />, roles: [...ADMIN, ...CENSEUR] },
-  { path: 'enseignant/progression', element: <ProgressionPage />, roles: ['Enseignant'] },
   { path: 'enseignant/notes', element: <EnseignantNotesPage />, roles: ['Enseignant'] },
   { path: 'enseignant/classes', element: <EnseignantClassesPage />, roles: ['Enseignant'] },
   { path: 'enseignant/emploi-du-temps', element: <EnseignantHorairePage />, roles: ['Enseignant'] },

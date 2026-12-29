@@ -30,7 +30,6 @@ const RUBRIQUES_CENSEUR = [
   { to: '/pedagogie', label: 'Pédagogie', icon: 'bx-git-branch', color: 'info', description: 'Matières et enseignants par classe' },
   { to: '/listes-classes', label: 'Listes de classe', icon: 'bx-list-ul', color: 'secondary', description: 'Imprimer ou télécharger la liste des élèves' },
   { to: '/absences-enseignants', label: 'Absences enseignants', icon: 'bx-user-x', color: 'danger', description: "Signaler les cours non assurés (assiduité du bilan)" },
-  { to: '/progressions', label: 'Progressions', icon: 'bx-trending-up', color: 'success', description: 'Leçons et TP faits par les enseignants' },
 ];
 
 // Rubriques supplémentaires de l'enseignant titulaire (professeur
@@ -42,16 +41,21 @@ export const RUBRIQUES_TITULAIRE = [
   { to: '/emploi-du-temps', label: 'Emploi du temps de ma classe', icon: 'bx-calendar-check', color: 'warning', description: 'Grille horaire de votre classe' },
 ];
 
+// Rubrique de l'animateur pédagogique (matières confiées par le chef d'établissement).
+export const RUBRIQUES_ANIMATEUR = [
+  { to: '/fiches-suivi', label: 'Fiches de suivi', icon: 'bx-clipboard', color: 'primary', description: 'Annexe n°01 du bilan : vos matières, filière par filière' },
+];
+
 export const RUBRIQUES = {
   Enseignant: [
     { to: '/enseignant/notes', label: 'Saisie des notes', icon: 'bx-edit', color: 'primary', description: 'Vos notes, classe par classe' },
     { to: '/enseignant/classes', label: 'Mes classes', icon: 'bx-group', color: 'success', description: 'Listes des élèves de vos classes' },
     { to: '/enseignant/epreuves', label: 'Épreuves', icon: 'bx-file', color: 'secondary', description: 'Déposez vos épreuves, classe par classe' },
     { to: '/enseignant/emploi-du-temps', label: 'Emploi du temps', icon: 'bx-calendar', color: 'warning', description: 'Vos cours de la semaine' },
-    { to: '/enseignant/progression', label: 'Ma progression', icon: 'bx-trending-up', color: 'info', description: 'Leçons et TP faits à chaque séquence' },
     { to: '/listes-classes', label: 'Listes de classe', icon: 'bx-list-ul', color: 'info', description: 'Imprimer ou télécharger la liste de vos classes' },
   ],
   Censeur: [...RUBRIQUES_CENSEUR, { to: '/conseil-de-classe', label: 'Conseil de classe', icon: 'bx-group', color: 'primary', description: 'Bilan de vos classes : séquence, trimestre, année' },
+    { to: '/fiches-suivi', label: 'Fiches de suivi', icon: 'bx-clipboard', color: 'success', description: 'Leçons, TP, heures et assiduité par matière et filière' },
     { to: '/bilan-pedagogique', label: 'Bilan pédagogique', icon: 'bx-bar-chart-square', color: 'warning', description: 'Bilan trimestriel : évaluations, synthèse, analyse, Word' }],
   Surveillant: RUBRIQUES_CENSEUR,
 };
@@ -83,9 +87,8 @@ export const NAV_COURTE = {
   '/proces-verbal': 'PV',
   '/conseil-de-classe': 'Conseil',
   '/bilan-pedagogique': 'Bilan',
-  '/progressions': 'Progressions',
+  '/fiches-suivi': 'Fiches',
   '/absences-enseignants': 'Absences',
-  '/enseignant/progression': 'Progression',
   '/emploi-du-temps': 'Horaires',
   '/pedagogie': 'Pédagogie',
   '/parent/paiements': 'Paiements',

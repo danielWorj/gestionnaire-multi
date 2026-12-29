@@ -3,7 +3,10 @@
   2. I.1 Évaluations : tableau, légende, commentaire, graphique de réussite ;
   3. I.2 Fiche de synthèse de suivi pédagogique ;
   4. Analyse des données et avis du chef d'établissement (cadre laissé vide
-     s'il n'a pas été rédigé dans l'application), signatures.
+     s'il n'a pas été rédigé dans l'application), signatures ;
+  5. en annexe (Annexe n°01), les fiches de suivi regroupées : un tableau par
+     matière (une page chacune), un bandeau par spécialité suivi de ses niveaux.
+Un sommaire suit la page de garde ; les pages sont numérotées.
 Le document reste modifiable dans Word."""
 import io
 from datetime import date
@@ -11,17 +14,19 @@ from pathlib import Path
 
 from docx import Document
 from docx.enum.section import WD_ORIENT
-from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_ROW_HEIGHT_RULE, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 from services.bilan_services import fr
+from services.fiche_suivi_services import agreger
 
 VIOLET = 'E7E7FF'
 GRIS = 'F2F2F2'
 FONCE = 'D9DAFF'
+BANDEAU = 'DCEAF7'   # ligne de spécialité dans les fiches regroupées
 MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre',
         'novembre', 'décembre']
 
@@ -50,6 +55,12 @@ def _ecrire(cellule, texte, gras=False, taille=7.5, align='center', italique=Fal
     run.bold = gras
     run.italic = italique
     run.font.size = Pt(taille)
+    # Marque de paragraphe à la même taille : une case vide ne grandit pas la ligne.
+    marque = OxmlElement('w:rPr')
+    sz = OxmlElement('w:sz')
+    sz.set(qn('w:val'), str(int(taille * 2)))
+    marque.append(sz)
+    p._p.get_or_add_pPr().append(marque)
     cellule.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
     return p
 
@@ -85,7 +96,11 @@ def _paragraphe(doc, texte='', gras=False, taille=10, align='left', italique=Fal
 
 
 def _saut_de_page(doc):
-    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+    # Accroché au dernier paragraphe s'il termine le document : un paragraphe vide dédié
+    # déborderait sur une page blanche quand la page est pleine.
+    dernier = doc.element.body[-2] if len(doc.element.body) > 1 else None  # [-1] = sectPr
+    p = doc.paragraphs[-1] if dernier is not None and dernier.tag == qn('w:p') else doc.add_paragraph()
+    p.add_run().add_break(WD_BREAK.PAGE)
 
 
 def _n(v):
@@ -185,7 +200,8 @@ def _ligne_eval(row, l, fond=None, gras=False):
 
 
 def _tableau_evaluations(doc, ev):
-    lignes = sum(len(n["lignes"]) + 1 for n in ev["niveaux"]) + 1
+    # Total de niveau seulement s'il regroupe plusieurs classes (sinon il répète la ligne de la classe).
+    lignes = sum(len(n["lignes"]) + (1 if len(n["lignes"]) > 1 else 0) for n in ev["niveaux"]) + 1
     t = doc.add_table(rows=3 + lignes, cols=COLONNES_EVAL)
     t.style = 'Table Grid'
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -217,11 +233,12 @@ def _tableau_evaluations(doc, ev):
         for l in n["lignes"]:
             _ligne_eval(t.rows[i], l)
             i += 1
-        _ligne_eval(t.rows[i], n["total"], fond=VIOLET, gras=True)
-        i += 1
+        if len(n["lignes"]) > 1:
+            _ligne_eval(t.rows[i], n["total"], fond=VIOLET, gras=True)
+            i += 1
     _ligne_eval(t.rows[i], ev["total"], fond=FONCE, gras=True)
 
-    largeurs = [Cm(2.6)] + [Cm(0.85)] * 12 + [Cm(1.15)] * 3 + [Cm(1.15)] * 3 + [Cm(0.9)] * 4
+    largeurs = [Cm(3.1)] + [Cm(0.85)] * 12 + [Cm(1.15)] * 3 + [Cm(1.15)] * 3 + [Cm(1.1)] * 4
     for j, w in enumerate(largeurs):
         for cell in t.columns[j].cells:
             cell.width = w
@@ -240,11 +257,23 @@ def _graphique(ev):
     marge_g, marge_b, marge_h = 70, 90, 50
     img = Image.new('RGB', (largeur, hauteur), 'white')
     d = ImageDraw.Draw(img)
-    try:
-        police = ImageFont.load_default(size=22)
-        petite = ImageFont.load_default(size=18)
-    except TypeError:
-        police = petite = ImageFont.load_default()
+    police = petite = None
+    # Police avec accents (la police par défaut de Pillow n'a ni « é » ni « — ») :
+    # police à empattements comme le document (Times New Roman) : DejaVu Serif (image Docker,
+    # fonts-dejavu-core), Times (Windows), à défaut une police sans empattements.
+    for chemin in ('/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf', 'DejaVuSerif.ttf', 'C:/Windows/Fonts/times.ttf',
+                   '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 'C:/Windows/Fonts/arial.ttf'):
+        try:
+            police, petite = ImageFont.truetype(chemin, 22), ImageFont.truetype(chemin, 18)
+            break
+        except OSError:
+            continue
+    if police is None:
+        try:
+            police = ImageFont.load_default(size=22)
+            petite = ImageFont.load_default(size=18)
+        except TypeError:
+            police = petite = ImageFont.load_default()
     zone_h = hauteur - marge_b - marge_h
     for pct in (0, 25, 50, 75, 100):
         y = hauteur - marge_b - zone_h * pct / 100
@@ -275,7 +304,8 @@ def _graphique(ev):
 
 def _evaluations(doc, data):
     ev, trimestre, etab = data["evaluations"], data["trimestre"], data["etablissement"]
-    _paragraphe(doc, f"I.1  ÉVALUATIONS DU {trimestre['libelle'].upper()}", gras=True, taille=11, souligne=True)
+    p = _paragraphe(doc, f"I.1  ÉVALUATIONS DU {trimestre['libelle'].upper()}", gras=True, taille=11, souligne=True)
+    _entree_sommaire(p, f"I.1  Évaluations du {trimestre['libelle'].lower()}")
     _tableau_evaluations(doc, ev)
     _paragraphe(doc, "G : Garçons ; F : Filles ; T : Total ; P.N : Plus forte moyenne ; D.N : Plus faible moyenne ; "
                      "B.T : Blâme travail ; AV.T : Avertissement travail ; B.C : Blâme conduite ; "
@@ -286,9 +316,12 @@ def _evaluations(doc, data):
     p.paragraph_format.first_line_indent = Cm(1)
     image = _graphique(ev)
     if image:
-        doc.add_paragraph().add_run().add_picture(image, width=Cm(24))
+        doc.add_paragraph().add_run().add_picture(image, width=Cm(21))
         doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-    _paragraphe(doc, f"{_lieu(etab)}, le {_date_longue(date.today())}", italique=True, taille=10, align='right', apres=0)
+        doc.paragraphs[-1].paragraph_format.keep_with_next = True  # signature sur la même page que le graphique
+    p = _paragraphe(doc, f"{_lieu(etab)}, le {_date_longue(date.today())}", italique=True, taille=10, align='right',
+                    apres=0)
+    p.paragraph_format.keep_with_next = True
     _paragraphe(doc, "Le Chef d'établissement", italique=True, taille=10, align='right')
 
 
@@ -297,28 +330,45 @@ def _evaluations(doc, data):
 # ---------------------------------------------------------------------------
 
 COLONNES_SYNTH = 17
+GROUPES_SUIVI = [(1, 2, "Couverture des heures"), (3, 6, "Couverture des programmes"), (7, 10, "Réalisation des TP"),
+                 (11, 13, "Réussite des élèves"), (14, 16, "Assiduité des enseignants")]
 
 
-def _ligne_synth(row, l, fond=None, gras=False):
-    valeurs = [l["libelle"], _h(l["dues"]), _h(l["faites"]),
-               _n(l["prevus"]["lecons"]), _n(l["faits"]["lecons"]),
-               _n(l["prevus"]["lecons_digitalisees"]), _n(l["faits"]["lecons_digitalisees"]),
-               _n(l["prevus"]["tp"]), _n(l["faits"]["tp"]),
-               _n(l["prevus"]["tp_digitalises"]), _n(l["faits"]["tp_digitalises"]),
-               '-' if l["composes"] is None else _n(l["composes"]),
-               '-' if l["reussis"] is None else _n(l["reussis"]),
-               '-' if l["taux_reussite"] is None else fr(l["taux_reussite"]),
-               _n(l["enseignants"]), _h(l["absences"]),
-               '—' if l["presence"] is None else fr(l["presence"], 1)]
-    for i, v in enumerate(valeurs):
-        _ecrire(row.cells[i], v, gras=gras, align='left' if i == 0 else 'center')
+def _cellules_suivi(libelle, a, sans_tp=False):
+    """Les 17 cases d'une ligne (fiche ou synthèse) : a = {valeurs, taux, composes, reussis}."""
+    v, t = a["valeurs"], a["taux"]
+
+    def tp(x):
+        return '—' if x is None and sans_tp else _n(x)
+
+    return [libelle, _h(v["heures_dues"]), _h(v["heures_faites"]),
+            _n(v["lecons_prevues"]), _n(v["lecons_faites"]), _n(v["lecons_dig_prevues"]), _n(v["lecons_dig_faites"]),
+            tp(v["tp_prevus"]), tp(v["tp_faits"]), tp(v["tp_dig_prevus"]), tp(v["tp_dig_faits"]),
+            '-' if a["composes"] is None else _n(a["composes"]),
+            '-' if a["reussis"] is None else _n(a["reussis"]),
+            '-' if t["reussite"] is None else fr(t["reussite"]),
+            _n(v["effectif"]), _n(v["en_poste"]),
+            '—' if t["assiduite"] is None else fr(t["assiduite"], 1)]
+
+
+def _ligne_synth(row, l, fond=None, gras=False, sans_tp=False, taille=7.5):
+    for i, v in enumerate(_cellules_suivi(l["libelle"], l, sans_tp or l.get("sans_tp", False))):
+        _ecrire(row.cells[i], v, gras=gras, align='left' if i == 0 else 'center', taille=taille)
         if fond:
             _ombrer(row.cells[i], fond)
 
 
+def _largeurs(t, premiere=Cm(4.2), autres=Cm(1.35)):
+    for j, w in enumerate([premiere] + [autres] * (COLONNES_SYNTH - 1)):
+        for cell in t.columns[j].cells:
+            cell.width = w
+
+
 def _synthese(doc, data):
     syn, trimestre, etab = data["synthese"], data["trimestre"], data["etablissement"]
-    _paragraphe(doc, "I.2  FICHE DE SYNTHÈSE DE SUIVI PÉDAGOGIQUE", gras=True, taille=11, align='center', souligne=True)
+    p = _paragraphe(doc, "I.2  FICHE DE SYNTHÈSE DE SUIVI PÉDAGOGIQUE", gras=True, taille=11, align='center',
+                    souligne=True)
+    _entree_sommaire(p, "I.2  Fiche de synthèse de suivi pédagogique")
     _paragraphe(doc, f"ÉTABLISSEMENT : {(etab.get('nom') or '').upper()}        TRIMESTRE N° {trimestre['rang']:02d}"
                      f"        ANNÉE SCOLAIRE : {data['annee']['libelle'].replace('-', ' – ')}", gras=True, taille=10,
                 align='center', apres=6)
@@ -330,15 +380,13 @@ def _synthese(doc, data):
     for r in (t.rows[0], t.rows[1]):
         _entete_repetee(r)
     _ecrire(t.cell(0, 0).merge(t.cell(1, 0)), "Discipline / Spécialité", gras=True)
-    groupes = [(1, 2, "Couverture des heures", ["Heures dues", "Heures faites"]),
-               (3, 6, "Couverture des programmes", ["Leçons prévues", "Leçons faites", "Digit. prévues", "Digit. faites"]),
-               (7, 10, "Réalisation des TP", ["TP prévus", "TP faits", "Digit. prévus", "Digit. faits"]),
-               (11, 13, "Réussite des élèves", ["Élèves ayant composé", "Moy ≥ 10/20", "% de réussite"]),
-               (14, 16, "Assiduité des enseignants", ["Effectif des enseignants", "Heures d'absence", "% de présence"])]
-    for debut, fin, titre, sous in groupes:
+    sous = ["Heures dues", "Heures faites", "Leçons prévues", "Leçons faites", "Digit. prévues", "Digit. faites",
+            "TP prévus", "TP faits", "Digit. prévus", "Digit. faits", "Élèves ayant composé", "Moy ≥ 10/20",
+            "% de réussite", "Effectif des enseignants", "Effectif en poste", "%"]
+    for debut, fin, titre in GROUPES_SUIVI:
         _ecrire(t.cell(0, debut).merge(t.cell(0, fin)), titre, gras=True)
-        for k, s in enumerate(sous):
-            _ecrire(t.cell(1, debut + k), s, gras=True, taille=7)
+    for k, texte in enumerate(sous, 1):
+        _ecrire(t.cell(1, k), texte, gras=True, taille=7)
     for r in (t.rows[0], t.rows[1]):
         for c in r.cells:
             _ombrer(c, GRIS)
@@ -360,13 +408,214 @@ def _synthese(doc, data):
         _ligne_synth(t.rows[i], r, fond=VIOLET, gras=True)
         i += 1
     _ligne_synth(t.rows[i], syn["total"], fond=FONCE, gras=True)
-    largeurs = [Cm(4.2)] + [Cm(1.35)] * 16
-    for j, w in enumerate(largeurs):
-        for cell in t.columns[j].cells:
-            cell.width = w
-    _paragraphe(doc, f"Heures dues : sur l'année, d'après l'emploi du temps. Heures faites : heures programmées "
-                     f"jusqu'à la fin du trimestre, moins les heures d'absence signalées. À cette date, on attend "
-                     f"environ {fr(syn['attendu'], 0)} % de l'année.", taille=7.5, italique=True, apres=0)
+    _largeurs(t)
+    _paragraphe(doc, f"Totaux des fiches de suivi pédagogique (en annexe). Heures dues : sur l'année. Leçons et TP "
+                     f"faits : depuis la rentrée. À cette date, on attend environ {fr(syn['attendu'], 0)} % de l'année.",
+                taille=7.5, italique=True, apres=0)
+
+
+# ---------------------------------------------------------------------------
+# Annexe : fiche de suivi pédagogique d'une matière dans une filière
+# ---------------------------------------------------------------------------
+
+def _annexe(doc, etab, fiche, annee, trimestre):
+    _paragraphe(doc, f"FICHE DE SUIVI PÉDAGOGIQUE DU {trimestre['libelle'].upper()} DE L'ANNÉE SCOLAIRE "
+                     f"{annee['libelle'].replace('-', ' – ')} (ANNEXE n°01)", gras=True, taille=12, align='center',
+                souligne=True, apres=10)
+    filiere = fiche["filiere"]
+    for libelle, valeur in (("Établissement", (etab.get('nom') or '').upper()),
+                            ("Spécialité / Série", (f"{filiere['libelle']} ({filiere['code']})"
+                                                    if filiere and filiere['libelle'] != filiere['code']
+                                                    else filiere['code']) if filiere else "—"),
+                            ("Module / Discipline", fiche["matiere"]["libelle"])):
+        p = _paragraphe(doc, taille=10.5, apres=2)
+        r = p.add_run(f"{libelle} : ")
+        r.bold = True
+        r.font.size = Pt(10.5)
+        p.add_run(valeur).font.size = Pt(10.5)
+    _paragraphe(doc, apres=4)
+
+    lignes = fiche["lignes"]
+    t = doc.add_table(rows=3 + len(lignes) + 1, cols=COLONNES_SYNTH)
+    t.style = 'Table Grid'
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for r in t.rows[:3]:
+        _entete_repetee(r)
+    _ecrire(t.cell(0, 0).merge(t.cell(2, 0)), "Classe", gras=True, taille=8)
+    _ecrire(t.cell(0, 1).merge(t.cell(0, 2)), "Couverture des heures", gras=True, taille=8)
+    _ecrire(t.cell(1, 1).merge(t.cell(2, 1)), "Heures dues", gras=True, taille=7.5)
+    _ecrire(t.cell(1, 2).merge(t.cell(2, 2)), "Heures faites", gras=True, taille=7.5)
+    _ecrire(t.cell(0, 3).merge(t.cell(0, 6)), "Couverture des programmes", gras=True, taille=8)
+    _ecrire(t.cell(0, 7).merge(t.cell(0, 10)), "Réalisation des TP", gras=True, taille=8)
+    for debut, titre in ((3, "Nombre de leçons"), (5, "Nombre de leçons digitalisées"), (7, "Nombre de TP"),
+                         (9, "Nombre de TP digitalisés")):
+        _ecrire(t.cell(1, debut).merge(t.cell(1, debut + 1)), titre, gras=True, taille=7.5)
+        _ecrire(t.cell(2, debut), "Prévu", gras=True, taille=7.5)
+        _ecrire(t.cell(2, debut + 1), "Fait", gras=True, taille=7.5)
+    _ecrire(t.cell(0, 11).merge(t.cell(1, 13)), "Réussite des élèves", gras=True, taille=8)
+    _ecrire(t.cell(0, 14).merge(t.cell(1, 16)), "Assiduité des enseignants", gras=True, taille=8)
+    for k, texte in enumerate(("Ayant composé", "Moy ≥ 10/20", "% de réussite",
+                               "Effectif des enseignants", "Effectif en poste", "%"), 11):
+        _ecrire(t.cell(2, k), texte, gras=True, taille=7.5)
+    for r in t.rows[:3]:
+        for c in r.cells:
+            _ombrer(c, GRIS)
+    for i, l in enumerate(lignes, 3):
+        # « 1ère année (ELEQ 1) » ; pas de parenthèse qui répète le libellé (« 6E (6e) »).
+        redite = [c for c in l["classes"] if c.lower() != l["libelle"].lower()]
+        libelle = f"{l['libelle']} ({', '.join(l['classes'])})" if redite else l["libelle"]
+        _ligne_synth(t.rows[i], {**l, "libelle": libelle}, sans_tp=fiche["sans_tp"], taille=8.5)
+    _ligne_synth(t.rows[3 + len(lignes)], {**fiche["total"], "libelle": "Total"}, fond=VIOLET, gras=True,
+                 sans_tp=fiche["sans_tp"], taille=8.5)
+    _largeurs(t, Cm(4.6), Cm(1.33))
+
+    _paragraphe(doc, apres=10)
+    _paragraphe(doc, f"Fait à {_lieu(etab)}, le {_date_longue(date.today())}.", italique=True, taille=10,
+                align='right', apres=10)
+    s = doc.add_table(rows=2, cols=2)
+    _sans_bordures(s)
+    _ecrire(s.cell(0, 0), "L'Animateur Pédagogique", italique=True, taille=11)
+    _ecrire(s.cell(0, 1), "Le Chef d'établissement", italique=True, taille=11)
+    _ecrire(s.cell(1, 0), "\n\n" + (fiche["animateur"]["nom"] if fiche.get("animateur") else ''), taille=10)
+
+
+# ---------------------------------------------------------------------------
+# Annexe du bilan : fiches regroupées par matière
+# ---------------------------------------------------------------------------
+
+def _garder_avec_suivante(ligne):
+    for c in ligne.cells:
+        for p in c.paragraphs:
+            p.paragraph_format.keep_with_next = True
+
+
+def _insecable(ligne):
+    tr_pr = ligne._tr.get_or_add_trPr()
+    el = OxmlElement('w:cantSplit')
+    el.set(qn('w:val'), 'true')
+    tr_pr.append(el)
+
+
+def _entetes_matiere(t, premiere):
+    for r in t.rows[:3]:
+        _entete_repetee(r)
+    _ecrire(t.cell(0, 0).merge(t.cell(2, 0)), premiere, gras=True, taille=8)
+    _ecrire(t.cell(0, 1).merge(t.cell(0, 2)), "Couverture des heures", gras=True, taille=8)
+    _ecrire(t.cell(1, 1).merge(t.cell(2, 1)), "Heures dues", gras=True, taille=7.5)
+    _ecrire(t.cell(1, 2).merge(t.cell(2, 2)), "Heures faites", gras=True, taille=7.5)
+    _ecrire(t.cell(0, 3).merge(t.cell(0, 6)), "Couverture des programmes", gras=True, taille=8)
+    _ecrire(t.cell(0, 7).merge(t.cell(0, 10)), "Réalisation des TP", gras=True, taille=8)
+    for debut, titre in ((3, "Nombre de leçons"), (5, "Nombre de leçons digitalisées"), (7, "Nombre de TP"),
+                         (9, "Nombre de TP digitalisés")):
+        _ecrire(t.cell(1, debut).merge(t.cell(1, debut + 1)), titre, gras=True, taille=7.5)
+        _ecrire(t.cell(2, debut), "Prévu", gras=True, taille=7.5)
+        _ecrire(t.cell(2, debut + 1), "Fait", gras=True, taille=7.5)
+    _ecrire(t.cell(0, 11).merge(t.cell(1, 13)), "Réussite des élèves", gras=True, taille=8)
+    _ecrire(t.cell(0, 14).merge(t.cell(1, 16)), "Assiduité des enseignants", gras=True, taille=8)
+    for k, texte in enumerate(("Ayant composé", "Moy ≥ 10/20", "% de réussite",
+                               "Effectif des enseignants", "Effectif en poste", "%"), 11):
+        _ecrire(t.cell(2, k), texte, gras=True, taille=7.5)
+    for r in t.rows[:3]:
+        for c in r.cells:
+            _ombrer(c, GRIS)
+        _insecable(r)               # en-tête jamais coupé…
+        _garder_avec_suivante(r)    # …ni laissé seul en bas de page
+
+
+def _nom_specialite(filiere):
+    if filiere['libelle'] and filiere['libelle'] != filiere['code']:
+        return f"{filiere['code']} · {filiere['libelle']}"
+    return filiere['code'] or filiere['libelle'] or ''
+
+
+def _tableau_matiere(doc, fiches):
+    """Un tableau pour une matière : par spécialité, un bandeau coloré, ses
+    niveaux puis son total (s'il y a plusieurs spécialités) ; total de la matière."""
+    m = fiches[0]["matiere"]
+    avec_filieres = any(f["filiere"] for f in fiches)
+    plusieurs = len(fiches) > 1
+    p = _paragraphe(doc, taille=11, apres=1)
+    p.paragraph_format.keep_with_next = True
+    for texte in ("MATIÈRE / DISCIPLINE : ", m["libelle"].upper()):
+        r = p.add_run(texte)
+        r.bold, r.font.size = True, Pt(11)
+    _entree_sommaire(p, m["libelle"], 2)
+    anim = next((f["animateur"] for f in fiches if f.get("animateur")), None)
+    p = _paragraphe(doc, f"Animateur pédagogique : {anim['nom'] if anim else '—'}", taille=9, italique=True, apres=3)
+    p.paragraph_format.keep_with_next = True
+
+    nb = sum((1 if f["filiere"] else 0) + len(f["lignes"]) + (1 if plusieurs else 0) for f in fiches) + 1
+    t = doc.add_table(rows=3 + nb, cols=COLONNES_SYNTH)
+    t.style = 'Table Grid'
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _entetes_matiere(t, "Spécialité / Classe" if avec_filieres else "Classe")
+    i = 3
+    for f in fiches:
+        fil = f["filiere"]
+        if fil:
+            bandeau = t.cell(i, 0).merge(t.cell(i, COLONNES_SYNTH - 1))
+            _ecrire(bandeau, _nom_specialite(fil).upper(), gras=True, taille=9)
+            bandeau.paragraphs[0].runs[0].font.color.rgb = RGBColor(0x1F, 0x4E, 0x79)
+            _ombrer(bandeau, BANDEAU)
+            t.rows[i].height, t.rows[i].height_rule = Cm(0.65), WD_ROW_HEIGHT_RULE.AT_LEAST
+            _garder_avec_suivante(t.rows[i])
+            _insecable(t.rows[i])
+            i += 1
+        for k, l in enumerate(f["lignes"]):
+            libelle = ' + '.join(l["classes"]) if l["classes"] else l["libelle"]
+            _ligne_synth(t.rows[i], {**l, "libelle": libelle}, sans_tp=f["sans_tp"], taille=8.5)
+            _insecable(t.rows[i])
+            if k == 0 and fil:
+                _garder_avec_suivante(t.rows[i])  # le bandeau part avec au moins deux lignes
+            i += 1
+        if plusieurs:
+            nom = (fil['code'] or fil['libelle']) if fil else 'sans spécialité'
+            _ligne_synth(t.rows[i], {**f["total"], "libelle": f"Total {nom}"}, fond=VIOLET, gras=True,
+                         sans_tp=f["sans_tp"], taille=8.5)
+            _insecable(t.rows[i])
+            i += 1
+    total = agreger([f["total"] for f in fiches])
+    _ligne_synth(t.rows[i], {**total, "libelle": f"TOTAL {m['libelle'].upper()}"}, fond=FONCE, gras=True,
+                 sans_tp=all(f["sans_tp"] for f in fiches), taille=8.5)
+    _insecable(t.rows[i])
+    _largeurs(t, Cm(5.2), Cm(1.3))
+    return t
+
+
+def _annexes(doc, data):
+    """Annexe n°01 : matières générales puis professionnelles (ordre alphabétique),
+    une page par matière ; signatures une seule fois, à la fin."""
+    fiches = data.get("annexes") or []
+    if not fiches:
+        return
+    etab, annee, trimestre = data["etablissement"], data["annee"], data["trimestre"]
+    _saut_de_page(doc)
+    p = _paragraphe(doc, f"FICHES DE SUIVI PÉDAGOGIQUE DU {trimestre['libelle'].upper()} DE L'ANNÉE SCOLAIRE "
+                         f"{annee['libelle'].replace('-', ' – ')} (ANNEXE n°01)", gras=True, taille=12,
+                    align='center', souligne=True, apres=4)
+    _entree_sommaire(p, "Annexe n°01 : Fiches de suivi pédagogique par matière")
+    _paragraphe(doc, f"Établissement : {(etab.get('nom') or '').upper()}", gras=True, taille=10.5, align='center',
+                apres=10)
+    par_matiere = {}
+    for f in fiches:
+        par_matiere.setdefault(f["matiere"]["id"], []).append(f)
+    ordre = sorted(par_matiere.values(), key=lambda fs: (fs[0]["matiere"].get("type_enseignement") == 'professionnel',
+                                                         (fs[0]["matiere"]["libelle"] or '').lower()))
+    for k, fs in enumerate(ordre):
+        if k:
+            _saut_de_page(doc)
+        t = _tableau_matiere(doc, fs)
+    for r in t.rows[-3:]:  # signatures sur la même page que la fin du dernier tableau
+        _garder_avec_suivante(r)
+    p = _paragraphe(doc, apres=4)
+    p.paragraph_format.keep_with_next = True
+    p = _paragraphe(doc, f"Fait à {_lieu(etab)}, le {_date_longue(date.today())}.", italique=True, taille=10,
+                    align='right', apres=10)
+    p.paragraph_format.keep_with_next = True
+    s = doc.add_table(rows=1, cols=2)
+    _sans_bordures(s)
+    _ecrire(s.cell(0, 0), "Les Animateurs Pédagogiques", italique=True, taille=11)
+    _ecrire(s.cell(0, 1), "Le Chef d'établissement", italique=True, taille=11)
 
 
 # ---------------------------------------------------------------------------
@@ -387,7 +636,8 @@ def _analyse_avis(doc, data):
     ana, avis, etab = data["analyse"], data["avis"], data["etablissement"]
     t = doc.add_table(rows=2, cols=2)
     t.style = 'Table Grid'
-    _ecrire(t.cell(0, 0), "Analyse des données par le chargé de la pédagogie", gras=True, taille=10)
+    _entree_sommaire(_ecrire(t.cell(0, 0), "Analyse des données par le chargé de la pédagogie", gras=True, taille=10),
+                     "II.  Analyse des données et avis du chef d'établissement")
     _ecrire(t.cell(0, 1), "AVIS DU CHEF D'ÉTABLISSEMENT", gras=True, taille=10)
     gauche, droite = t.cell(1, 0), t.cell(1, 1)
     gauche.text = ''
@@ -440,7 +690,7 @@ def _analyse_avis(doc, data):
     _ecrire(s.cell(0, 1), "Le Chef d'établissement", italique=True, taille=11)
 
 
-def generer_docx(data, logo_path=None):
+def _document():
     doc = Document()
     section = doc.sections[0]
     section.orientation = WD_ORIENT.LANDSCAPE
@@ -449,19 +699,90 @@ def generer_docx(data, logo_path=None):
         setattr(section, marge, Cm(1.5))
     section.top_margin = section.bottom_margin = Cm(1.3)
     style = doc.styles['Normal']
-    style.font.name = 'Calibri'
+    style.font.name = POLICE
+    polices = style.element.get_or_add_rPr().get_or_add_rFonts()
+    for attr in ('w:ascii', 'w:hAnsi', 'w:cs', 'w:eastAsia'):
+        polices.set(qn(attr), POLICE)
     style.font.size = Pt(10)
     style.font.color.rgb = RGBColor(0, 0, 0)
+    # Numéro de page en pied de page, sauf sur la page de garde.
+    section.different_first_page_header_footer = True
+    p = section.footer.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.add_run("Page ").font.size = Pt(9)
+    _champ(p, 'PAGE', '1', taille=9)
+    p.add_run(" / ").font.size = Pt(9)
+    _champ(p, 'NUMPAGES', '1', taille=9)
+    # Word met à jour le sommaire et les numéros à l'ouverture du document.
+    maj = OxmlElement('w:updateFields')
+    maj.set(qn('w:val'), 'true')
+    doc.settings.element.append(maj)
+    return doc
 
+
+POLICE = 'Times New Roman'
+
+
+def _champ(p, instruction, provisoire='', taille=None):
+    """Champ Word (PAGE, NUMPAGES, TOC…) dans le paragraphe p."""
+    def run(enfant=None, texte=None):
+        r = p.add_run(texte)
+        if taille:
+            r.font.size = Pt(taille)
+        if enfant is not None:
+            r._r.append(enfant)
+        return r
+
+    def car(type_):
+        el = OxmlElement('w:fldChar')
+        el.set(qn('w:fldCharType'), type_)
+        return el
+
+    run(car('begin'))
+    instr = OxmlElement('w:instrText')
+    instr.set(qn('xml:space'), 'preserve')
+    instr.text = f' {instruction} '
+    run(instr)
+    run(car('separate'))
+    run(texte=provisoire)
+    run(car('end'))
+
+
+def _entree_sommaire(p, texte, niveau=1):
+    """Entrée de sommaire invisible (champ TC) accrochée au paragraphe p."""
+    _champ(p, f'TC "{texte.replace(chr(34), chr(39))}" \\l {niveau}')
+
+
+def _sommaire(doc):
+    _paragraphe(doc, "SOMMAIRE", gras=True, taille=16, align='center', apres=18)
+    p = _paragraphe(doc, taille=12)
+    _champ(p, 'TOC \\f \\l "1-2" \\h \\z', "Ouvrez le document dans Word pour afficher le sommaire.", taille=12)
+
+
+def _enregistrer(doc):
+    out = io.BytesIO()
+    doc.save(out)
+    out.seek(0)
+    return out
+
+
+def generer_docx(data, logo_path=None):
+    doc = _document()
     _garde(doc, data, logo_path)
+    _saut_de_page(doc)
+    _sommaire(doc)
     _saut_de_page(doc)
     _evaluations(doc, data)
     _saut_de_page(doc)
     _synthese(doc, data)
     _saut_de_page(doc)
     _analyse_avis(doc, data)
+    _annexes(doc, data)
+    return _enregistrer(doc)
 
-    out = io.BytesIO()
-    doc.save(out)
-    out.seek(0)
-    return out
+
+def generer_annexe(etab, fiche, logo_path=None):
+    """Une fiche de suivi seule (téléchargée depuis la fiche)."""
+    doc = _document()
+    _annexe(doc, etab, fiche, fiche["annee"], fiche["trimestre"])
+    return _enregistrer(doc)

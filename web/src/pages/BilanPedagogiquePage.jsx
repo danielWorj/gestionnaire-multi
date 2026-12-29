@@ -8,14 +8,14 @@ import Modal from '../components/Modal';
 import GrilleDefilante from '../components/GrilleDefilante';
 import { SkelListe } from '../components/Skeleton';
 import {
-  BADGE_ETAT, FOND_ETAT, TEXTE_ETAT, etatReussite, fr, heures, telechargerBlob, useEstMobile,
+  BADGE_ETAT, FOND_ETAT, TEXTE_ETAT, etatReussite, fr, heures, lienFiche, telechargerBlob, useEstMobile,
 } from '../lib/bilan';
 import './bilan.css';
 
 // Bilan pédagogique trimestriel (cf. server/services/bilan_services.py).
-// Écran de VÉRIFICATION : chacun saisit dans son espace (progressions des
-// enseignants, absences des enseignants, sanctions du conseil de classe) ;
-// ici on relit, on corrige au besoin (heures dues, textes) et on génère le
+// Écran de VÉRIFICATION : chacun saisit dans son espace (fiches de suivi des
+// animateurs pédagogiques, absences des enseignants, sanctions du conseil) ;
+// ici on relit, on retouche au besoin les textes et on génère le
 // Word. Les trois blocs sont fermés à l'ouverture ; leur en-tête résume
 // l'essentiel. Sur téléphone, les grilles deviennent des fiches.
 
@@ -41,7 +41,7 @@ function Taux({ valeur, etat, decimales = 0, suffixe = ' %' }) {
 
 // ── Étapes ────────────────────────────────────────────────────────────────
 
-function Etapes({ etapes, onRelancer, relance, onAvis, droitAvis }) {
+function Etapes({ etapes, onRelancer, relance, onAvis, droitAvis, trimestreId }) {
   const pretes = etapes.filter((e) => e.etat === 'ok').length;
   return (
     <div className="card mb-3">
@@ -56,13 +56,19 @@ function Etapes({ etapes, onRelancer, relance, onAvis, droitAvis }) {
             <div key={e.cle} className={`bilan-etape ${e.etat}`}>
               <div className="t"><i className={`bx ${ICONES_ETAT[e.etat] || 'bx-radio-circle'}`} />{e.libelle}</div>
               <div className="d">{e.detail}</div>
-              {e.cle === 'progressions' && e.total > 0 && e.etat !== 'ok' && (
+              {e.cle === 'fiches' && e.total > 0 && (
                 <>
-                  <div className="bilan-prog"><b style={{ width: `${Math.round((100 * e.fait) / e.total)}%` }} /></div>
-                  <button type="button" className="btn btn-sm btn-label-primary" onClick={onRelancer} disabled={relance}>
-                    {relance ? <span className="spinner-border spinner-border-sm me-1" /> : <i className="bx bx-bell me-1" />}
-                    Relancer les {e.manquants.length}
-                  </button>
+                  {e.etat !== 'ok' && <div className="bilan-prog"><b style={{ width: `${Math.round((100 * e.fait) / e.total)}%` }} /></div>}
+                  <div className="d-flex flex-wrap gap-1">
+                    <Link to={`/fiches-suivi?trimestre=${trimestreId}`} className="btn btn-sm btn-label-secondary"><i className="bx bx-clipboard me-1" />Voir les fiches</Link>
+                    {e.manquants.length > 0 && (
+                      <button type="button" className="btn btn-sm btn-label-primary" onClick={onRelancer} disabled={relance}
+                        title={e.manquants.map((m) => `${m.nom} : ${m.manquantes} fiche${m.manquantes > 1 ? 's' : ''}`).join('\n')}>
+                        {relance ? <span className="spinner-border spinner-border-sm me-1" /> : <i className="bx bx-bell me-1" />}
+                        Relancer {e.manquants.length} animateur{e.manquants.length > 1 ? 's' : ''}
+                      </button>
+                    )}
+                  </div>
                 </>
               )}
               {e.cle === 'sanctions' && e.etat !== 'ok' && (
@@ -131,7 +137,8 @@ function TableEvaluations({ ev }) {
         <tbody>
           {ev.niveaux.map((n) => [
             ...n.lignes.map((l) => <LigneEvaluation key={l.classe_id} l={l} />),
-            <LigneEvaluation key={`t-${n.libelle}`} l={n.total} classe="sous" />,
+            // Une seule classe dans le niveau : son total la répéterait.
+            n.lignes.length > 1 && <LigneEvaluation key={`t-${n.libelle}`} l={n.total} classe="sous" />,
           ])}
           <LigneEvaluation l={ev.total} classe="general" />
         </tbody>
@@ -229,61 +236,82 @@ function Evaluations({ ev, commentaire, mobile, onStyle, onTexte }) {
   );
 }
 
-// ── I.2 Synthèse ──────────────────────────────────────────────────────────
+// ── I.2 Synthèse (totaux des fiches de suivi, en lecture) ──────────────────
 
-function LigneSynthese({ l, classe, onDues }) {
-  const corrigeable = Boolean(onDues);
+const PAIRES_SYNTH = [
+  ['lecons_prevues', 'lecons_faites', 'lecons'],
+  ['lecons_dig_prevues', 'lecons_dig_faites', 'lecons_digitalisees'],
+  ['tp_prevus', 'tp_faits', 'tp'],
+  ['tp_dig_prevus', 'tp_dig_faits', 'tp_digitalises'],
+];
+const nb = (v) => (v === null || v === undefined ? '—' : v);
+
+function LienFiches({ l, trimestreId }) {
+  const f = l.fiches;
+  if (!f) return null;
+  const complet = f.completes === f.total;
+  const lien = f.total === 1 ? lienFiche(f.liens[0].matiere_id, f.liens[0].filiere_id, trimestreId) : `/fiches-suivi?trimestre=${trimestreId}`;
+  const detail = f.liens.map((x) => `${x.filiere || 'fiche'} : ${x.etat === 'complete' ? 'complète' : x.etat === 'partielle' ? 'en cours' : 'pas commencée'}`).join('\n');
+  return (
+    <Link to={lien} className={`badge ${complet ? 'bg-label-success' : 'bg-label-warning'}`} title={detail}>
+      {f.completes}/{f.total}
+    </Link>
+  );
+}
+
+function LigneSynthese({ l, classe, trimestreId }) {
+  const v = l.valeurs;
+  const titre = (cle) => (l.taux[cle] === null ? undefined : `${fr(l.taux[cle], 1)} % (attendu à cette date : voir la légende)`);
   return (
     <tr className={classe}>
       <td className="col1">{l.libelle}</td>
-      <td className={corrigeable ? 'bilan-cliquable' : ''} onClick={corrigeable ? () => onDues(l) : undefined} title={corrigeable ? 'Voir le calcul ou corriger' : undefined}>
-        {l.correction ? <span className="bilan-corrige">{heures(l.dues)}</span>
-          : corrigeable && l.sans_emploi_du_temps > 0 && !l.dues ? <span className="badge bg-label-warning">à saisir</span> : heures(l.dues)}
-      </td>
-      <td>{heures(l.faites)}</td>
-      <td><Taux valeur={l.taux_heures} etat={l.etats.heures} /></td>
-      <td>{l.prevus.lecons}</td><td>{l.faits.lecons}</td>
-      <td><Taux valeur={l.taux_lecons} etat={l.etats.lecons} /></td>
-      <td>{l.prevus.lecons_digitalisees}</td><td>{l.faits.lecons_digitalisees}</td>
-      <td>{l.prevus.tp}</td><td>{l.faits.tp}</td>
-      <td><Taux valeur={l.taux_tp} etat={l.etats.tp} /></td>
-      <td>{l.prevus.tp_digitalises}</td><td>{l.faits.tp_digitalises}</td>
-      <td>{l.composes ?? '—'}</td><td>{l.reussis ?? '—'}</td>
-      <td><Taux valeur={l.taux_reussite} etat={l.etats.reussite} decimales={1} /></td>
-      <td>{l.enseignants}</td>
-      <td>{heures(l.absences)}</td>
-      <td><Taux valeur={l.presence} etat={l.etats.presence} decimales={1} /></td>
+      <td>{heures(v.heures_dues)}</td>
+      <td className={TEXTE_ETAT[l.etats.heures] || ''} title={titre('heures')}>{heures(v.heures_faites)}</td>
+      {PAIRES_SYNTH.map(([prevu, fait, cle]) => {
+        const so = l.sans_tp && cle.startsWith('tp');
+        const etat = cle === 'lecons' ? l.etats.lecons : cle === 'tp' ? l.etats.tp : null;
+        return [
+          <td key={prevu}>{so ? '—' : nb(v[prevu])}</td>,
+          <td key={fait} className={TEXTE_ETAT[etat] || ''} title={so ? undefined : titre(cle)}>{so ? '—' : nb(v[fait])}</td>,
+        ];
+      })}
+      <td>{l.composes ?? '-'}</td><td>{l.reussis ?? '-'}</td>
+      <td><Taux valeur={l.taux.reussite} etat={l.etats.reussite} decimales={2} suffixe="" /></td>
+      <td>{nb(v.effectif)}</td><td>{nb(v.en_poste)}</td>
+      <td><Taux valeur={l.taux.assiduite} etat={l.etats.assiduite} decimales={0} suffixe="" /></td>
+      <td>{l.fiches ? <LienFiches l={l} trimestreId={trimestreId} /> : ''}</td>
     </tr>
   );
 }
 
-function TableSynthese({ syn, onDues }) {
+function TableSynthese({ syn, trimestreId }) {
   return (
     <GrilleDefilante hauteurMax="34rem">
       <table className="bilan-grille">
         <thead>
           <tr>
             <th className="col1" rowSpan={2}>Discipline / spécialité</th>
-            <th colSpan={3}>Couverture des heures</th>
-            <th colSpan={5}>Couverture des programmes (leçons)</th>
-            <th colSpan={5}>Réalisation des TP</th>
+            <th colSpan={2}>Couverture des heures</th>
+            <th colSpan={4}>Couverture des programmes</th>
+            <th colSpan={4}>Réalisation des TP</th>
             <th colSpan={3}>Réussite des élèves</th>
             <th colSpan={3}>Assiduité des enseignants</th>
+            <th rowSpan={2}>Fiches</th>
           </tr>
           <tr>
-            <th>Dues (année)</th><th>Faites</th><th>Taux</th>
-            <th>Prévu</th><th>Fait</th><th>Taux</th><th>Digit. prévu</th><th>Digit. fait</th>
-            <th>Prévu</th><th>Fait</th><th>Taux</th><th>Digit. prévu</th><th>Digit. fait</th>
-            <th>Ont composé</th><th>Moy ≥ 10</th><th>%</th>
-            <th>Enseignants</th><th>H. d'absence</th><th>% présence</th>
+            <th>H. dues</th><th>H. faites</th>
+            <th>Leçons prévu</th><th>Leçons fait</th><th>Digit. prévu</th><th>Digit. fait</th>
+            <th>TP prévu</th><th>TP fait</th><th>Digit. prévu</th><th>Digit. fait</th>
+            <th>Composé</th><th>Moy ≥ 10</th><th>%</th>
+            <th>Effectif</th><th>En poste</th><th>%</th>
           </tr>
         </thead>
         <tbody>
           {syn.blocs.map((b) => [
             syn.avec_filieres && (
-              <tr key={`g-${b.cle}`} className="groupe"><td className="col1">{b.code ? `${b.code} · ${b.libelle}` : b.libelle}</td><td colSpan={19} /></tr>
+              <tr key={`g-${b.cle}`} className="groupe"><td className="col1">{b.code ? `${b.code} · ${b.libelle}` : b.libelle}</td><td colSpan={17} /></tr>
             ),
-            ...b.lignes.map((l) => <LigneSynthese key={l.cle} l={l} onDues={onDues} />),
+            ...b.lignes.map((l) => <LigneSynthese key={l.cle} l={l} trimestreId={trimestreId} />),
             syn.avec_filieres && <LigneSynthese key={`t-${b.cle}`} l={b.total} classe="sous" />,
           ])}
           {syn.regroupements.map((r) => <LigneSynthese key={r.cle} l={r} classe="regroupement" />)}
@@ -296,38 +324,39 @@ function TableSynthese({ syn, onDues }) {
 
 function BarreFiche({ nom, fait, total, attendu }) {
   if (!total) {
-    return <div className="bilan-fl"><span className="n">{nom}</span><span className="text-muted">sans objet</span><span /><span /></div>;
+    return <div className="bilan-fl"><span className="n">{nom}</span><span className="text-muted">non renseigné</span><span /><span /></div>;
   }
-  const x = fait / total;
+  const x = (fait || 0) / total;
   const r = x / (attendu / 100);
   const etat = r >= 0.9 ? 'ok' : r >= 0.7 ? 'retard' : 'retard_important';
   return (
     <div className="bilan-fl">
       <span className="n">{nom}</span>
       <span className="b"><b style={{ width: `${Math.min(100, x * 100)}%`, background: FOND_ETAT[etat] }} /><i style={{ left: `${Math.min(100, attendu)}%` }} /></span>
-      <span className="val">{heures(fait)}/{heures(total)}</span>
+      <span className="val">{heures(fait || 0)}/{heures(total)}</span>
       <span className="pc">{Math.round(x * 100)}%</span>
     </div>
   );
 }
 
-function FicheSynthese({ l, attendu, total, onDues }) {
+function FicheSynthese({ l, attendu, total, trimestreId }) {
+  const v = l.valeurs;
   return (
     <div className={`bilan-fiche${total ? ' total' : ''}`}>
-      <div className="h">{l.libelle}{onDues && <button type="button" className="droite" onClick={() => onDues(l)} aria-label={`Corriger ${l.libelle}`}><i className="bx bx-edit-alt" /></button>}</div>
-      <BarreFiche nom="Heures" fait={l.faites} total={l.dues} attendu={attendu} />
-      <BarreFiche nom="Programme" fait={l.faits.lecons} total={l.prevus.lecons} attendu={attendu} />
-      <BarreFiche nom="TP" fait={l.faits.tp} total={l.prevus.tp} attendu={attendu} />
+      <div className="h">{l.libelle}{l.fiches && <span className="droite"><LienFiches l={l} trimestreId={trimestreId} /></span>}</div>
+      <BarreFiche nom="Heures" fait={v.heures_faites} total={v.heures_dues} attendu={attendu} />
+      <BarreFiche nom="Leçons" fait={v.lecons_faites} total={v.lecons_prevues} attendu={attendu} />
+      {!l.sans_tp && <BarreFiche nom="TP" fait={v.tp_faits} total={v.tp_prevus} attendu={attendu} />}
       <div className="pied">
-        {l.taux_reussite !== null && <span>Réussite <b>{fr(l.taux_reussite, 1)} %</b></span>}
-        <span>Présence <b>{fr(l.presence, 1)} %</b></span>
-        {l.correction && <span className="bilan-corrige ms-auto">h. dues corrigées</span>}
+        {l.taux.reussite !== null && <span>Réussite <b>{fr(l.taux.reussite, 1)} %</b></span>}
+        {l.taux.assiduite !== null && <span>Assiduité <b>{nb(v.en_poste)}/{nb(v.effectif)}</b></span>}
+        {v.lecons_dig_prevues ? <span>Digit. <b>{nb(v.lecons_dig_faites)}/{v.lecons_dig_prevues}</b></span> : null}
       </div>
     </div>
   );
 }
 
-function FichesSynthese({ syn, onDues }) {
+function FichesSynthese({ syn, trimestreId }) {
   const [filtre, setFiltre] = useState('');
   const blocs = syn.blocs.filter((b) => !filtre || b.cle === filtre);
   return (
@@ -340,74 +369,13 @@ function FichesSynthese({ syn, onDues }) {
       )}
       {blocs.map((b) => (
         <div key={b.cle}>
-          {b.lignes.map((l) => <FicheSynthese key={l.cle} l={l} attendu={syn.attendu} onDues={onDues} />)}
+          {b.lignes.map((l) => <FicheSynthese key={l.cle} l={l} attendu={syn.attendu} trimestreId={trimestreId} />)}
           {syn.avec_filieres && <FicheSynthese l={b.total} attendu={syn.attendu} total />}
         </div>
       ))}
       {!filtre && syn.regroupements.map((r) => <FicheSynthese key={r.cle} l={r} attendu={syn.attendu} total />)}
       {!filtre && <FicheSynthese l={syn.total} attendu={syn.attendu} total />}
     </>
-  );
-}
-
-function HeuresDuesModal({ ligne, trimestreId, onClose, onSaved }) {
-  const toast = useToast();
-  const [valeur, setValeur] = useState(ligne.correction ? String(ligne.dues) : String(ligne.dues_calculees));
-  const [motif, setMotif] = useState(ligne.correction?.motif || '');
-  const [occupe, setOccupe] = useState(false);
-  const envoyer = async (corps) => {
-    setOccupe(true);
-    try {
-      await api.put(`/bilan/${trimestreId}/heures-dues`, { cle: ligne.cle, ...corps });
-      onSaved(corps.valeur === null ? 'Heures dues : retour au calcul' : 'Heures dues corrigées');
-    } catch (e) {
-      toast(e.message, 'error');
-      setOccupe(false);
-    }
-  };
-  const nombre = Number(String(valeur).replace(',', '.'));
-  return (
-    <Modal
-      title={<><i className="bx bx-time-five text-primary me-2" />Heures dues · {ligne.libelle}</>}
-      size=""
-      onClose={onClose}
-      onSubmit={() => envoyer({ valeur: nombre, motif })}
-      footer={(
-        <>
-          <button type="button" className="btn btn-outline-secondary" onClick={onClose}>Annuler</button>
-          <button type="submit" className="btn btn-primary" disabled={occupe || Number.isNaN(nombre) || nombre < 0}>Enregistrer</button>
-        </>
-      )}
-    >
-      <label className="form-label">Calcul depuis l'emploi du temps</label>
-      <div className="bilan-calc mb-3">
-        <table>
-          <tbody>
-            <tr><td>Heures par semaine ({ligne.mc_ids.length} classe{ligne.mc_ids.length > 1 ? 's' : ''})</td><td>{heures(ligne.hebdo)} h</td></tr>
-            <tr><td>Programmées jusqu'à la fin du trimestre</td><td>{heures(ligne.programmees)} h</td></tr>
-            <tr className="tot"><td>Heures dues sur l'année (jours fériés déduits)</td><td>{heures(ligne.dues_calculees)} h</td></tr>
-          </tbody>
-        </table>
-        {ligne.sans_emploi_du_temps > 0 && (
-          <div className="text-warning small mt-1"><i className="bx bx-error me-1" />{ligne.sans_emploi_du_temps} classe(s) sans cours dans l'emploi du temps.</div>
-        )}
-      </div>
-      <label className="form-label" htmlFor="dues-valeur">Valeur retenue pour le bilan</label>
-      <div className="d-flex gap-2 align-items-center mb-3">
-        <input id="dues-valeur" className="form-control" style={{ maxWidth: '8rem' }} inputMode="decimal" value={valeur} onChange={(e) => setValeur(e.target.value)} />
-        <span>h</span>
-        {ligne.correction && (
-          <button type="button" className="btn btn-sm btn-outline-secondary ms-auto" disabled={occupe} onClick={() => envoyer({ valeur: null })}>
-            <i className="bx bx-undo me-1" />Revenir au calcul ({heures(ligne.dues_calculees)} h)
-          </button>
-        )}
-      </div>
-      <label className="form-label" htmlFor="dues-motif">Motif de la correction</label>
-      <input id="dues-motif" className="form-control" maxLength={255} value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Ex. : heures de rattrapage" />
-      {ligne.correction && (
-        <p className="small text-muted mt-2 mb-0"><i className="bx bx-history me-1" />Corrigé par {ligne.correction.par} le {ligne.correction.le}</p>
-      )}
-    </Modal>
   );
 }
 
@@ -625,8 +593,8 @@ export default function BilanPedagogiquePage() {
   const relancer = async () => {
     setOccupe('relance');
     try {
-      const r = await api.post(`/bilan/${trimestre}/relancer`, { annee_scolaire_id: Number(annee) });
-      toast(r.relances ? `${r.relances} enseignant${r.relances > 1 ? 's relancés' : ' relancé'}${r.sans_compte ? ` (${r.sans_compte} sans compte)` : ''}` : 'Déjà relancés aujourd\'hui', r.relances ? 'success' : 'info');
+      const r = await api.post(`/bilan/${trimestre}/relancer`, {});
+      toast(r.relances ? `${r.relances} animateur${r.relances > 1 ? 's relancés' : ' relancé'}${r.sans_compte ? ` (${r.sans_compte} sans compte)` : ''}` : 'Déjà relancés aujourd\'hui', r.relances ? 'success' : 'info');
     } catch (e) {
       toast(e.message, 'error');
     } finally {
@@ -665,10 +633,11 @@ export default function BilanPedagogiquePage() {
       ),
       synthese: (
         <>
-          <span>heures <Taux valeur={t.taux_heures} etat={t.etats.heures} /></span>
-          <span>programmes <Taux valeur={t.taux_lecons} etat={t.etats.lecons} /></span>
-          <span>TP <Taux valeur={t.taux_tp} etat={t.etats.tp} /></span>
-          <span>présence <Taux valeur={t.presence} etat={t.etats.presence} decimales={1} /></span>
+          <span>heures <Taux valeur={t.taux.heures} etat={t.etats.heures} /></span>
+          <span>leçons <Taux valeur={t.taux.lecons} etat={t.etats.lecons} /></span>
+          <span>TP <Taux valeur={t.taux.tp} etat={t.etats.tp} /></span>
+          <span>assiduité <Taux valeur={t.taux.assiduite} etat={t.etats.assiduite} /></span>
+          <span>fiches <b>{data.synthese.fiches.completes}/{data.synthese.fiches.total}</b></span>
           {nbRetard > 0 && <span className="text-warning"><i className="bx bxs-error-circle" /> <b className="text-warning">{nbRetard}</b> discipline{nbRetard > 1 ? 's' : ''} en retard</span>}
         </>
       ),
@@ -724,7 +693,7 @@ export default function BilanPedagogiquePage() {
         <div className="alert alert-warning">{erreur}</div>
       ) : data && (
         <>
-          <Etapes etapes={data.etapes} onRelancer={relancer} relance={occupe === 'relance'} onAvis={() => setModale({ type: 'avis' })} droitAvis={data.droits?.avis} />
+          <Etapes etapes={data.etapes} onRelancer={relancer} relance={occupe === 'relance'} onAvis={() => setModale({ type: 'avis' })} droitAvis={data.droits?.avis} trimestreId={trimestre} />
           {data.alertes.length > 0 && (
             <div className="alert alert-warning small">
               {data.alertes.map((a) => <div key={a}><i className="bx bx-error me-1" />{a}</div>)}
@@ -736,10 +705,10 @@ export default function BilanPedagogiquePage() {
           </Bloc>
 
           <Bloc titre="I.2 · Synthèse pédagogique" resume={resumes.synthese} ouvert={ouverts.synthese} onBasculer={() => basculer('synthese')}>
-            <p className="bilan-indice"><i className="bx bx-info-circle" />Heures dues : calculées depuis l'emploi du temps ({mobile ? 'touchez ✎' : 'cliquez sur une valeur'} pour voir le calcul ou la corriger). Leçons et TP : saisis par les enseignants. Assiduité : absences signalées par le censeur ou le surveillant.</p>
+            <p className="bilan-indice"><i className="bx bx-info-circle" />Totaux des fiches de suivi remplies par les animateurs pédagogiques (une matière générale réunit ses fiches de toutes les filières). Pour corriger une ligne, ouvrez sa fiche{mobile ? '' : ' (colonne « Fiches »)'} : ce tableau n'est pas modifiable.</p>
             {mobile
-              ? <FichesSynthese syn={data.synthese} onDues={(l) => setModale({ type: 'dues', ligne: l })} />
-              : <TableSynthese syn={data.synthese} onDues={(l) => setModale({ type: 'dues', ligne: l })} />}
+              ? <FichesSynthese syn={data.synthese} trimestreId={trimestre} />
+              : <TableSynthese syn={data.synthese} trimestreId={trimestre} />}
             <div className="bilan-legende">
               Attendu à cette date : <b>{fr(data.synthese.attendu, 0)} %</b> de l'année. Les taux sont en <span className="text-success fw-semibold">vert</span> dans les temps, <span className="text-warning fw-semibold">orange</span> en léger retard, <span className="text-danger fw-semibold">rouge</span> en retard important.
               {!data.synthese.avec_filieres && data.droits?.configuration && <> Pour des sous-totaux par filière (ESF, MACO…), configurez les filières dans <Link to="/configuration">Configuration</Link>.</>}
@@ -763,14 +732,6 @@ export default function BilanPedagogiquePage() {
         </>
       )}
 
-      {modale?.type === 'dues' && (
-        <HeuresDuesModal
-          ligne={modale.ligne}
-          trimestreId={trimestre}
-          onClose={() => setModale(null)}
-          onSaved={(message) => { setModale(null); toast(message, 'success'); charger(true); }}
-        />
-      )}
       {modale?.type === 'avis' && data && (
         <AvisModal
           avis={data.avis}

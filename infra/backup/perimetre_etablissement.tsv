@@ -57,8 +57,9 @@ discipline	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe
 dispense	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
 paiement	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
 ligne_paiement	donnees	paiement_id IN (SELECT p.id FROM paiement p JOIN inscription i ON i.id = p.inscription_id JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
-progression_prevue	donnees	matiere_classe_id IN (SELECT mc.id FROM matiere_classe mc JOIN classe c ON c.id = mc.classe_id WHERE c.etablissement_id = {id})
-progression_sequence	donnees	matiere_classe_id IN (SELECT mc.id FROM matiere_classe mc JOIN classe c ON c.id = mc.classe_id WHERE c.etablissement_id = {id})
+animateur_matiere	donnees	etablissement_id = {id}
+fiche_suivi	donnees	etablissement_id = {id}
+fiche_suivi_ligne	donnees	fiche_id IN (SELECT f.id FROM fiche_suivi f WHERE f.etablissement_id = {id})
 absence_enseignant	donnees	etablissement_id = {id}
 sanction_conseil	donnees	inscription_id IN (SELECT i.id FROM inscription i JOIN classe c ON c.id = i.classe_id WHERE c.etablissement_id = {id})
 jour_non_travaille	donnees	annee_scolaire_id IN (SELECT a.id FROM annee_scolaire a WHERE a.etablissement_id = {id})

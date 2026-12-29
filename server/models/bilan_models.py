@@ -8,9 +8,12 @@ from extensions import db
 # Bilan pédagogique trimestriel (cf. services/bilan_services.py).
 #
 # Chaque donnée est saisie dans l'espace de celui qui la connaît :
-#   - ProgressionPrevue / ProgressionSequence : l'enseignant (ou le
-#     surveillant, le censeur, le chef d'établissement) déclare les leçons et
-#     TP prévus pour l'année, puis ceux faits pendant chaque séquence ;
+#   - AnimateurMatiere : le chef d'établissement confie des matières à un
+#     animateur pédagogique (un enseignant, qui ne les enseigne pas forcément) ;
+#   - FicheSuivi / FicheSuiviLigne : fiche de suivi pédagogique (Annexe
+#     n°01) d'une matière dans une filière pour un trimestre, une ligne par
+#     niveau ; remplie par l'animateur (ou le censeur, le chef d'établissement).
+#     Le bilan en reprend les totaux ;
 #   - AbsenceEnseignant : le censeur ou le surveillant signale les cours
 #     manqués par un enseignant (heures tirées de l'emploi du temps) ;
 #   - SanctionConseil : blâmes et avertissements (travail, conduite)
@@ -25,46 +28,78 @@ SANCTIONS = ('avertissement', 'blame')
 TYPES_ENSEIGNEMENT = ('general', 'professionnel')
 
 
-class ProgressionPrevue(db.Model):
-    """Leçons et TP prévus sur l'année pour une matière-classe."""
-    __tablename__ = 'progression_prevue'
+class AnimateurMatiere(db.Model):
+    """Matière confiée à un animateur pédagogique (une matière : un animateur)."""
+    __tablename__ = 'animateur_matiere'
 
     id = db.Column(db.Integer, primary_key=True)
-    matiere_classe_id = db.Column(db.Integer, db.ForeignKey('matiere_classe.id'), nullable=False)
-    annee_scolaire_id = db.Column(db.Integer, db.ForeignKey('annee_scolaire.id'), nullable=False)
-    lecons = db.Column(db.Integer, nullable=False, default=0)
-    lecons_digitalisees = db.Column(db.Integer, nullable=False, default=0)
-    tp = db.Column(db.Integer, nullable=False, default=0)
-    tp_digitalises = db.Column(db.Integer, nullable=False, default=0)
-    modifie_le = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    etablissement_id = db.Column(db.Integer, db.ForeignKey('etablissement.id'), nullable=False)
+    matiere_id = db.Column(db.Integer, db.ForeignKey('matiere.id'), nullable=False)
+    enseignant_id = db.Column(db.Integer, db.ForeignKey('enseignant.id'), nullable=False)
 
-    __table_args__ = (
-        db.UniqueConstraint('matiere_classe_id', 'annee_scolaire_id', name='uq_progression_prevue'),
-    )
+    enseignant = db.relationship('Enseignant')
+    matiere = db.relationship('Matiere')
 
-    def valeurs(self):
-        return {k: getattr(self, k) for k in ('lecons', 'lecons_digitalisees', 'tp', 'tp_digitalises')}
+    __table_args__ = (db.UniqueConstraint('etablissement_id', 'matiere_id', name='uq_animateur_matiere'),)
 
 
-class ProgressionSequence(db.Model):
-    """Leçons et TP faits pendant une séquence pour une matière-classe."""
-    __tablename__ = 'progression_sequence'
+# Champs saisis sur une ligne de fiche (None : non saisi -> valeur proposée).
+CHAMPS_HEURES = ('heures_dues', 'heures_faites')
+CHAMPS_PREVUS = ('lecons_prevues', 'lecons_dig_prevues', 'tp_prevus', 'tp_dig_prevus')
+CHAMPS_FAITS = ('lecons_faites', 'lecons_dig_faites', 'tp_faits', 'tp_dig_faits')
+CHAMPS_EFFECTIFS = ('effectif', 'en_poste')
+CHAMPS_FICHE = CHAMPS_HEURES + CHAMPS_PREVUS + CHAMPS_FAITS + CHAMPS_EFFECTIFS
+
+
+class FicheSuivi(db.Model):
+    """Fiche de suivi d'une matière dans une filière (aucune : filiere_id NULL) pour un trimestre."""
+    __tablename__ = 'fiche_suivi'
 
     id = db.Column(db.Integer, primary_key=True)
-    matiere_classe_id = db.Column(db.Integer, db.ForeignKey('matiere_classe.id'), nullable=False)
-    sequence_id = db.Column(db.Integer, db.ForeignKey('sequence.id'), nullable=False)
-    lecons = db.Column(db.Integer, nullable=False, default=0)
-    lecons_digitalisees = db.Column(db.Integer, nullable=False, default=0)
-    tp = db.Column(db.Integer, nullable=False, default=0)
-    tp_digitalises = db.Column(db.Integer, nullable=False, default=0)
+    etablissement_id = db.Column(db.Integer, db.ForeignKey('etablissement.id'), nullable=False)
+    trimestre_id = db.Column(db.Integer, db.ForeignKey('trimestre.id'), nullable=False)
+    matiere_id = db.Column(db.Integer, db.ForeignKey('matiere.id'), nullable=False)
+    filiere_id = db.Column(db.Integer, db.ForeignKey('filiere.id'), nullable=True)
+    sans_tp = db.Column(db.Boolean, nullable=False, default=False)
+    modifie_par = db.Column(db.String(150), nullable=True)
     modifie_le = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+    lignes = db.relationship('FicheSuiviLigne', backref='fiche', cascade='all, delete-orphan')
+
     __table_args__ = (
-        db.UniqueConstraint('matiere_classe_id', 'sequence_id', name='uq_progression_sequence'),
+        db.UniqueConstraint('trimestre_id', 'matiere_id', 'filiere_id', name='uq_fiche_suivi'),
+        db.Index('ix_fiche_suivi_etab_trimestre', 'etablissement_id', 'trimestre_id'),
     )
 
-    def valeurs(self):
-        return {k: getattr(self, k) for k in ('lecons', 'lecons_digitalisees', 'tp', 'tp_digitalises')}
+
+class FicheSuiviLigne(db.Model):
+    """Une ligne (un niveau de la filière) d'une fiche de suivi."""
+    __tablename__ = 'fiche_suivi_ligne'
+
+    id = db.Column(db.Integer, primary_key=True)
+    fiche_id = db.Column(db.Integer, db.ForeignKey('fiche_suivi.id'), nullable=False)
+    niveau_cle = db.Column(db.String(120), nullable=False)
+    heures_dues = db.Column(db.Numeric(7, 1), nullable=True)
+    heures_faites = db.Column(db.Numeric(7, 1), nullable=True)
+    lecons_prevues = db.Column(db.Integer, nullable=True)
+    lecons_faites = db.Column(db.Integer, nullable=True)
+    lecons_dig_prevues = db.Column(db.Integer, nullable=True)
+    lecons_dig_faites = db.Column(db.Integer, nullable=True)
+    tp_prevus = db.Column(db.Integer, nullable=True)
+    tp_faits = db.Column(db.Integer, nullable=True)
+    tp_dig_prevus = db.Column(db.Integer, nullable=True)
+    tp_dig_faits = db.Column(db.Integer, nullable=True)
+    effectif = db.Column(db.Integer, nullable=True)
+    en_poste = db.Column(db.Integer, nullable=True)
+
+    __table_args__ = (db.UniqueConstraint('fiche_id', 'niveau_cle', name='uq_fiche_suivi_ligne'),)
+
+    def saisies(self):
+        out = {}
+        for k in CHAMPS_FICHE:
+            v = getattr(self, k)
+            out[k] = float(v) if k in CHAMPS_HEURES and v is not None else v
+        return out
 
 
 class AbsenceEnseignant(db.Model):

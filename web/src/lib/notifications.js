@@ -14,7 +14,7 @@ export const TYPES_NOTIFICATION = {
   fin_sequence: { icon: 'bx-time-five' },
   saisie_incomplete: { icon: 'bx-edit' },
   recap_saisie: { icon: 'bx-bar-chart-alt-2' },
-  relance_progression: { icon: 'bx-trending-up' },
+  relance_fiche_suivi: { icon: 'bx-clipboard' },
 };
 
 export const TON_NIVEAU = { info: 'primary', alerte: 'warning', urgent: 'danger' };

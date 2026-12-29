@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// Outils partagés des écrans du bilan pédagogique (bilan, progressions,
+// Outils partagés des écrans du bilan pédagogique (bilan, fiches de suivi,
 // absences des enseignants, sanctions du conseil).
 
 // 12.5 -> « 12,50 » ; null -> « — ».
@@ -59,3 +59,22 @@ export const SANCTIONS = [
   { value: 'avertissement', label: 'Avertissement' },
   { value: 'blame', label: 'Blâme' },
 ];
+
+// ── Fiches de suivi ─────────────────────────────────────────────────────
+
+export function etatFiche(f) {
+  if (f.etat === 'complete') return ['bg-label-success', 'Complète', 'bx-check'];
+  if (f.etat === 'partielle') {
+    return ['bg-label-warning', `${f.a_remplir} niveau${f.a_remplir > 1 ? 'x' : ''} à remplir`, null];
+  }
+  return ['bg-label-secondary', 'Pas commencée', null];
+}
+
+export function nomFiliere(filiere, avecFilieres) {
+  if (filiere) return filiere.code;
+  return avecFilieres ? 'Sans filière' : 'Toutes les classes';
+}
+
+export function lienFiche(matiereId, filiereId, trimestreId) {
+  return `/fiches-suivi/${matiereId}/${filiereId || 0}?trimestre=${trimestreId}`;
+}

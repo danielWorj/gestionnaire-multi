@@ -195,3 +195,9 @@ def recapitulatif(etablissement_id, annee_id, trimestre_id=None):
             "heures": float(a.heures), "justifiee": a.justifiee, "motif": a.motif, "signale_par": a.signale_par,
         } for a in absences[:300]],
     }
+
+
+def enseignants(etablissement_id):
+    return [{"id": e.id, "nom": _nom_enseignant(e)}
+            for e in Enseignant.query.filter_by(etablissement_id=etablissement_id)
+            .order_by(Enseignant.nom, Enseignant.prenom).all()]

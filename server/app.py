@@ -49,7 +49,7 @@ from api.bulletin_api import bulletin_bp
 from api.pv_api import pv_bp
 from api.trous_api import trous_bp
 from api.conseil_api import conseil_bp
-from api.bilan_api import bilan_bp, progression_bp, absence_enseignant_bp
+from api.bilan_api import bilan_bp, fiches_suivi_bp, absence_enseignant_bp
 # Épreuves (documents déposés par les enseignants) : vue et dépôt de
 # l'administration sous /api/epreuves ; les routes de l'enseignant sont dans
 # enseignant_espace_bp (/api/enseignant/epreuves) — cf. api/epreuve_api.py.
@@ -244,9 +244,9 @@ def create_app(env=None):
     app.register_blueprint(pv_bp)
     app.register_blueprint(trous_bp)
     app.register_blueprint(conseil_bp)
-    # Bilan pédagogique trimestriel, progressions et absences des enseignants.
+    # Bilan pédagogique trimestriel, fiches de suivi et absences des enseignants.
     app.register_blueprint(bilan_bp)
-    app.register_blueprint(progression_bp)
+    app.register_blueprint(fiches_suivi_bp)
     app.register_blueprint(absence_enseignant_bp)
     # Épreuves : liste/dépôt/téléchargement/suppression pour Admin et
     # SuperAdmin. Les audits sont automatiques (activer_audit).

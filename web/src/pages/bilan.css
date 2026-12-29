@@ -1,4 +1,4 @@
-/* Bilan pédagogique, progressions, absences des enseignants, sanctions du
+/* Bilan pédagogique, fiches de suivi, absences des enseignants, sanctions du
    conseil (cf. pages/BilanPedagogiquePage.jsx et voisines). */
 
 /* ── Grille avec barre de défilement en haut ─────────────────────────── */
@@ -151,16 +151,74 @@ table.bilan-grille { border-collapse: separate; border-spacing: 0; font-size: 0.
   .bilan-fixe-mobile .btn { width: 100%; padding: 0.7rem; box-shadow: 0 6px 18px rgba(105, 108, 255, 0.35); }
 }
 
-/* ── Progressions ─────────────────────────────────────────────────────── */
-.progression-champ { width: 4rem; text-align: center; margin: 0 auto; }
-.progression-champ.manque { border-color: #ffab00; }
-.pas-ligne { display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 0; border-bottom: 1px solid #f1f2f4; font-size: 0.88rem; }
-.pas-ligne:last-child { border-bottom: 0; }
-.pas-ligne small { display: block; color: #8592a3; font-size: 0.72rem; }
-.pas-ctl { display: flex; align-items: center; gap: 0.6rem; }
-.pas-ctl button { width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 1px solid #d9dee3; background: #fff; font-size: 1.1rem; color: #696cff; line-height: 1; }
-.pas-ctl button:disabled { opacity: 0.4; }
-.pas-ctl b { min-width: 1.6rem; text-align: center; font-size: 1rem; }
+/* ── Fiches de suivi pédagogique ──────────────────────────────────────── */
+/* Liste : une carte par matière, une tuile par filière. */
+.fs-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 0.6rem; }
+.fs-tuile {
+  display: flex; flex-direction: column; gap: 0.15rem; border: 1px solid #eceef1; border-radius: 8px; padding: 0.6rem 0.75rem;
+  background: #fff; font-size: 0.82rem; color: inherit; text-decoration: none; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.fs-tuile:hover { border-color: #696cff; box-shadow: 0 0 0 2px rgba(105, 108, 255, 0.12); color: inherit; }
+.fs-tuile .t { font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
+.fs-tuile .s { color: #8592a3; font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-tuile .badge { align-self: flex-start; margin-top: 0.35rem; }
+.fs-anim { font-size: 0.78rem; color: #8592a3; font-weight: 400; }
+
+/* Fiche : en-tête de l'annexe. */
+.fs-entete { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 0.9rem; }
+.fs-entete > div { border: 1px solid #eceef1; border-radius: 8px; padding: 0.5rem 0.75rem; min-width: 0; }
+.fs-entete .l { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: #8592a3; }
+.fs-entete .v { font-weight: 700; margin-top: 0.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-etat-enreg { font-size: 0.78rem; color: #8592a3; display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.fs-etat-enreg.ok i { color: #71dd37; }
+
+/* Fiche (PC) : tableau de l'Annexe n°01. */
+table.bilan-grille.fs-grille thead th { white-space: normal; line-height: 1.25; vertical-align: middle; }
+.fs-grille thead tr:nth-child(2) th { top: 2.2rem; }
+.fs-grille thead tr:nth-child(3) th { top: 4.4rem; }
+.fs-grille td { padding: 0.3rem 0.3rem; }
+.fs-grille td.col1 small { display: block; font-weight: 400; color: #8592a3; font-size: 0.7rem; white-space: normal; }
+.fs-grille td.calc { color: #566a7f; background: #fafbfc; }
+.fs-grille td.so { color: #a1acb8; }
+.fs-grille tr.tot td, .fs-grille tr.tot td.col1 { background: #f4f4ff; font-weight: 700; }
+.fs-case {
+  width: 3.4rem; text-align: center; font: inherit; font-size: 0.8rem; border: 1px solid #d9dee3; border-radius: 5px;
+  padding: 0.25rem 0.15rem; background: #fff; color: #384551; -moz-appearance: textfield;
+}
+.fs-case::-webkit-inner-spin-button, .fs-case::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.fs-case:focus { outline: 0; border-color: #696cff; box-shadow: 0 0 0 2px rgba(105, 108, 255, 0.2); }
+.fs-case.pre { border-style: dashed; border-color: #b9bbff; color: #696cff; }
+.fs-case.pre::placeholder { color: #696cff; opacity: 0.75; }
+.fs-case.mod { border-color: #696cff; font-weight: 700; color: #696cff; }
+.fs-case.vide { border-color: #ffd98a; background: #fffbf1; }
+.fs-case.erreur { border-color: #ff3e1d; background: #fff5f3; }
+.fs-case.encours { opacity: 0.6; }
+.fs-case-wrap { position: relative; display: inline-block; }
+.fs-case-wrap .raz {
+  position: absolute; top: -0.45rem; right: -0.45rem; width: 1rem; height: 1rem; border-radius: 50%; border: 0; padding: 0;
+  background: #696cff; color: #fff; font-size: 0.7rem; line-height: 1rem; display: none; cursor: pointer;
+}
+.fs-case-wrap:hover .raz, .fs-case-wrap:focus-within .raz { display: block; }
+.fs-legende { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.75rem; color: #8592a3; margin-top: 0.6rem; align-items: center; }
+.fs-legende span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.fs-legende i.k { width: 1.3rem; height: 0.85rem; border-radius: 3px; display: inline-block; border: 1px solid #d9dee3; background: #fff; }
+.fs-nav { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+.fs-nav .btn { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Fiche (téléphone) : une carte par niveau, rubriques dans l'ordre de l'annexe. */
+.fs-niv { background: #fff; border-radius: 12px; padding: 0.7rem 0.8rem; margin-bottom: 0.65rem; border: 1px solid #eceef1; }
+.fs-niv.a-remplir { border-color: #ffd98a; }
+.fs-niv .h { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; font-size: 0.9rem; margin-bottom: 0.2rem; }
+.fs-niv .h small { font-weight: 400; color: #8592a3; font-size: 0.75rem; }
+.fs-niv .h .badge { margin-left: auto; }
+.fs-rub { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.05em; color: #8592a3; margin: 0.55rem 0 0.15rem; font-weight: 700; }
+.fs-paire { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.fs-paire label { display: flex; flex-direction: column; font-size: 0.72rem; color: #8592a3; gap: 0.1rem; margin: 0; }
+.fs-paire .fs-case-wrap { display: block; }
+.fs-paire .fs-case { width: 100%; font-size: 1rem; font-weight: 600; border-radius: 8px; padding: 0.45rem 0.55rem; text-align: left; }
+.fs-paire .fs-case-wrap .raz { display: block; top: 50%; right: 0.5rem; transform: translateY(-50%); width: 1.3rem; height: 1.3rem; line-height: 1.3rem; }
+.fs-ligne { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; padding: 0.15rem 0; color: #566a7f; }
+.fs-ligne b { color: #384551; }
 
 /* ── Absences : cours du jour ─────────────────────────────────────────── */
 .cours-case { display: flex; align-items: center; gap: 0.6rem; border: 1px solid #eceef1; border-radius: 10px; padding: 0.6rem 0.75rem; margin-bottom: 0.5rem; font-size: 0.85rem; background: #fff; cursor: pointer; width: 100%; text-align: left; }
