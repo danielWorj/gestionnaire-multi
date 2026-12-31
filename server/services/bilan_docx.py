@@ -353,16 +353,18 @@ def _cellules_suivi(libelle, a, sans_tp=False):
 
 
 def _ligne_synth(row, l, fond=None, gras=False, sans_tp=False, taille=7.5):
+    cells = row.cells  # recalculé par python-docx à chaque accès : lu une seule fois
     for i, v in enumerate(_cellules_suivi(l["libelle"], l, sans_tp or l.get("sans_tp", False))):
-        _ecrire(row.cells[i], v, gras=gras, align='left' if i == 0 else 'center', taille=taille)
+        _ecrire(cells[i], v, gras=gras, align='left' if i == 0 else 'center', taille=taille)
         if fond:
-            _ombrer(row.cells[i], fond)
+            _ombrer(cells[i], fond)
 
 
 def _largeurs(t, premiere=Cm(4.2), autres=Cm(1.35)):
-    for j, w in enumerate([premiere] + [autres] * (COLONNES_SYNTH - 1)):
-        for cell in t.columns[j].cells:
-            cell.width = w
+    # Par ligne : t.columns[j].cells relit tout le tableau à chaque colonne.
+    for r in t.rows:
+        for j, cell in enumerate(r.cells):
+            cell.width = premiere if j == 0 else autres
 
 
 def _synthese(doc, data):
@@ -498,25 +500,31 @@ def _insecable(ligne):
 
 
 def _entetes_matiere(t, premiere):
-    for r in t.rows[:3]:
+    lignes = list(t.rows)[:3]
+    grille = [r.cells for r in lignes]  # t.cell() relit tout le tableau à chaque appel
+
+    def case(i, j):
+        return grille[i][j]
+
+    for r in lignes:
         _entete_repetee(r)
-    _ecrire(t.cell(0, 0).merge(t.cell(2, 0)), premiere, gras=True, taille=8)
-    _ecrire(t.cell(0, 1).merge(t.cell(0, 2)), "Couverture des heures", gras=True, taille=8)
-    _ecrire(t.cell(1, 1).merge(t.cell(2, 1)), "Heures dues", gras=True, taille=7.5)
-    _ecrire(t.cell(1, 2).merge(t.cell(2, 2)), "Heures faites", gras=True, taille=7.5)
-    _ecrire(t.cell(0, 3).merge(t.cell(0, 6)), "Couverture des programmes", gras=True, taille=8)
-    _ecrire(t.cell(0, 7).merge(t.cell(0, 10)), "Réalisation des TP", gras=True, taille=8)
+    _ecrire(case(0, 0).merge(case(2, 0)), premiere, gras=True, taille=8)
+    _ecrire(case(0, 1).merge(case(0, 2)), "Couverture des heures", gras=True, taille=8)
+    _ecrire(case(1, 1).merge(case(2, 1)), "Heures dues", gras=True, taille=7.5)
+    _ecrire(case(1, 2).merge(case(2, 2)), "Heures faites", gras=True, taille=7.5)
+    _ecrire(case(0, 3).merge(case(0, 6)), "Couverture des programmes", gras=True, taille=8)
+    _ecrire(case(0, 7).merge(case(0, 10)), "Réalisation des TP", gras=True, taille=8)
     for debut, titre in ((3, "Nombre de leçons"), (5, "Nombre de leçons digitalisées"), (7, "Nombre de TP"),
                          (9, "Nombre de TP digitalisés")):
-        _ecrire(t.cell(1, debut).merge(t.cell(1, debut + 1)), titre, gras=True, taille=7.5)
-        _ecrire(t.cell(2, debut), "Prévu", gras=True, taille=7.5)
-        _ecrire(t.cell(2, debut + 1), "Fait", gras=True, taille=7.5)
-    _ecrire(t.cell(0, 11).merge(t.cell(1, 13)), "Réussite des élèves", gras=True, taille=8)
-    _ecrire(t.cell(0, 14).merge(t.cell(1, 16)), "Assiduité des enseignants", gras=True, taille=8)
+        _ecrire(case(1, debut).merge(case(1, debut + 1)), titre, gras=True, taille=7.5)
+        _ecrire(case(2, debut), "Prévu", gras=True, taille=7.5)
+        _ecrire(case(2, debut + 1), "Fait", gras=True, taille=7.5)
+    _ecrire(case(0, 11).merge(case(1, 13)), "Réussite des élèves", gras=True, taille=8)
+    _ecrire(case(0, 14).merge(case(1, 16)), "Assiduité des enseignants", gras=True, taille=8)
     for k, texte in enumerate(("Ayant composé", "Moy ≥ 10/20", "% de réussite",
                                "Effectif des enseignants", "Effectif en poste", "%"), 11):
-        _ecrire(t.cell(2, k), texte, gras=True, taille=7.5)
-    for r in t.rows[:3]:
+        _ecrire(case(2, k), texte, gras=True, taille=7.5)
+    for r in lignes:
         for c in r.cells:
             _ombrer(c, GRIS)
         _insecable(r)               # en-tête jamais coupé…
@@ -553,7 +561,8 @@ def _tableau_matiere(doc, fiches):
     for f in fiches:
         fil = f["filiere"]
         if fil:
-            bandeau = t.cell(i, 0).merge(t.cell(i, COLONNES_SYNTH - 1))
+            cases = t.rows[i].cells
+            bandeau = cases[0].merge(cases[-1])
             _ecrire(bandeau, _nom_specialite(fil).upper(), gras=True, taille=9)
             bandeau.paragraphs[0].runs[0].font.color.rgb = RGBColor(0x1F, 0x4E, 0x79)
             _ombrer(bandeau, BANDEAU)
