@@ -537,6 +537,9 @@ def _nom_specialite(filiere):
     return filiere['code'] or filiere['libelle'] or ''
 
 
+LIGNES_TABLEAU_AERE = 30
+
+
 def _tableau_matiere(doc, fiches):
     """Un tableau pour une matière : par spécialité, un bandeau coloré, ses
     niveaux puis son total (s'il y a plusieurs spécialités) ; total de la matière."""
@@ -553,6 +556,9 @@ def _tableau_matiere(doc, fiches):
     p.paragraph_format.keep_with_next = True
 
     nb = sum((1 if f["filiere"] else 0) + len(f["lignes"]) + (1 if plusieurs else 0) for f in fiches) + 1
+    # Beaucoup de spécialités : tableau resserré pour tenir sur une page.
+    serre = nb > LIGNES_TABLEAU_AERE
+    taille, hauteur_bandeau = (7.5, Cm(0.42)) if serre else (8.5, Cm(0.65))
     t = doc.add_table(rows=3 + nb, cols=COLONNES_SYNTH)
     t.style = 'Table Grid'
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -563,16 +569,16 @@ def _tableau_matiere(doc, fiches):
         if fil:
             cases = t.rows[i].cells
             bandeau = cases[0].merge(cases[-1])
-            _ecrire(bandeau, _nom_specialite(fil).upper(), gras=True, taille=9)
+            _ecrire(bandeau, _nom_specialite(fil).upper(), gras=True, taille=8 if serre else 9)
             bandeau.paragraphs[0].runs[0].font.color.rgb = RGBColor(0x1F, 0x4E, 0x79)
             _ombrer(bandeau, BANDEAU)
-            t.rows[i].height, t.rows[i].height_rule = Cm(0.65), WD_ROW_HEIGHT_RULE.AT_LEAST
+            t.rows[i].height, t.rows[i].height_rule = hauteur_bandeau, WD_ROW_HEIGHT_RULE.AT_LEAST
             _garder_avec_suivante(t.rows[i])
             _insecable(t.rows[i])
             i += 1
         for k, l in enumerate(f["lignes"]):
             libelle = ' + '.join(l["classes"]) if l["classes"] else l["libelle"]
-            _ligne_synth(t.rows[i], {**l, "libelle": libelle}, sans_tp=f["sans_tp"], taille=8.5)
+            _ligne_synth(t.rows[i], {**l, "libelle": libelle}, sans_tp=f["sans_tp"], taille=taille)
             _insecable(t.rows[i])
             if k == 0 and fil:
                 _garder_avec_suivante(t.rows[i])  # le bandeau part avec au moins deux lignes
@@ -580,12 +586,12 @@ def _tableau_matiere(doc, fiches):
         if plusieurs:
             nom = (fil['code'] or fil['libelle']) if fil else 'sans spécialité'
             _ligne_synth(t.rows[i], {**f["total"], "libelle": f"Total {nom}"}, fond=VIOLET, gras=True,
-                         sans_tp=f["sans_tp"], taille=8.5)
+                         sans_tp=f["sans_tp"], taille=taille)
             _insecable(t.rows[i])
             i += 1
     total = agreger([f["total"] for f in fiches])
     _ligne_synth(t.rows[i], {**total, "libelle": f"TOTAL {m['libelle'].upper()}"}, fond=FONCE, gras=True,
-                 sans_tp=all(f["sans_tp"] for f in fiches), taille=8.5)
+                 sans_tp=all(f["sans_tp"] for f in fiches), taille=taille)
     _insecable(t.rows[i])
     _largeurs(t, Cm(5.2), Cm(1.3))
     return t
