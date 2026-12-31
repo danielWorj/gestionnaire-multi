@@ -13,7 +13,7 @@ Trois parties, comme le bilan papier des établissements :
       Filiere) : totaux des fiches de suivi pédagogique remplies par les
       animateurs (cf. fiche_suivi_services) : heures dues et faites, leçons
       et TP prévus et faits, réussite des élèves (notes), assiduité des
-      enseignants (effectif, en poste). Les fiches sont jointes en annexe.
+      enseignants (effectif, en poste).
   Analyse : chaque taux est comparé à ce qui est ATTENDU à cette date de
       l'année (part des heures de l'année déjà programmées), plus des points
       de vigilance repérés automatiquement.
@@ -770,7 +770,7 @@ def suggestions_raisons(etablissement_id, exclure_trimestre_id=None):
     return out
 
 
-def construire_bilan(etablissement, annee_id, trimestre_id, avec_precedent=True, avec_annexes=False):
+def construire_bilan(etablissement, annee_id, trimestre_id, avec_precedent=True):
     annee, trimestres, trimestre = annee_et_trimestre(etablissement, annee_id, trimestre_id)
     if not trimestre.sequences:
         raise BilanErreur("Ce trimestre n'a encore aucune séquence : rien à analyser.")
@@ -818,7 +818,7 @@ def construire_bilan(etablissement, annee_id, trimestre_id, avec_precedent=True,
     }
 
     etab = etablissement.to_dict()
-    data = {
+    return {
         "etablissement": etab,
         "annee": {"id": annee.id, "libelle": annee.libelle},
         "trimestre": {"id": trimestre.id, "libelle": trimestre.libelle, "rang": index + 1,
@@ -834,9 +834,6 @@ def construire_bilan(etablissement, annee_id, trimestre_id, avec_precedent=True,
         "avis": avis,
         "genere_le": datetime.now().strftime('%d/%m/%Y %H:%M'),
     }
-    if avec_annexes:
-        data["annexes"] = fiches
-    return data
 
 
 # ---------------------------------------------------------------------------

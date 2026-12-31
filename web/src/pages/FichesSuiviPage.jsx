@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, useToast } from '../components/ui';
+import { useGenerationDocument } from '../components/GenerationDocument';
 import Select from '../components/Select';
 import { SkelListe } from '../components/Skeleton';
 import { etatFiche, lienFiche, nomFiliere, useEstMobile } from '../lib/bilan';
@@ -30,6 +31,7 @@ function Tuile({ f, avecFilieres, trimestre }) {
 export default function FichesSuiviPage() {
   const toast = useToast();
   const mobile = useEstMobile();
+  const { generer, enCours, fenetre } = useGenerationDocument();
   const { activeEtablissementId } = useAuth();
   const [params, setParams] = useSearchParams();
   const [periodes, setPeriodes] = useState(null);
@@ -96,14 +98,30 @@ export default function FichesSuiviPage() {
     }
   };
 
+  const telecharger = () => {
+    const nom = `fiches_suivi_${data.trimestre.libelle}_${data.annee.libelle}`.replace(/[^\p{L}\p{N}-]+/gu, '_');
+    generer({
+      type: 'fiches',
+      chemin: `/fiches-suivi/docx?trimestre_id=${trimestre}`,
+      nom: `${nom}.docx`,
+      detail: `${data.trimestre.libelle} · ${resume.total} fiche${resume.total > 1 ? 's' : ''}`,
+    });
+  };
+
   const titre = personnel ? 'Fiches de suivi pédagogique' : 'Mes fiches de suivi';
   return (
     <>
-      <PageHeader title={titre} subtitle="Annexe n°01 du bilan : une fiche par matière et par filière, remplie à chaque trimestre">
+      {fenetre}
+      <PageHeader title={titre} subtitle="Annexe n°01 : une fiche par matière et par filière, remplie à chaque trimestre">
         {resume && resume.total > 0 && (
           <span className={`badge fs-6 ${resume.completes === resume.total ? 'bg-label-success' : 'bg-label-warning'}`}>
             {resume.completes} / {resume.total} complète{resume.completes > 1 ? 's' : ''}
           </span>
+        )}
+        {resume && resume.total > 0 && (
+          <button type="button" className="btn btn-primary" disabled={enCours} onClick={telecharger}>
+            <i className="bx bxs-file-doc me-1" />{personnel ? 'Toutes les fiches (Word)' : 'Mes fiches (Word)'}
+          </button>
         )}
       </PageHeader>
 

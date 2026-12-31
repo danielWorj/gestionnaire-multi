@@ -8,8 +8,9 @@ import Modal from '../components/Modal';
 import GrilleDefilante from '../components/GrilleDefilante';
 import { SkelListe } from '../components/Skeleton';
 import {
-  BADGE_ETAT, FOND_ETAT, TEXTE_ETAT, etatReussite, fr, heures, lienFiche, telechargerBlob, useEstMobile,
+  BADGE_ETAT, FOND_ETAT, TEXTE_ETAT, etatReussite, fr, heures, lienFiche, useEstMobile,
 } from '../lib/bilan';
+import { useGenerationDocument } from '../components/GenerationDocument';
 import './bilan.css';
 
 // Bilan pédagogique trimestriel (cf. server/services/bilan_services.py).
@@ -501,6 +502,7 @@ function AvisModal({ avis, trimestreId, onClose, onSaved }) {
 
 export default function BilanPedagogiquePage() {
   const toast = useToast();
+  const generation = useGenerationDocument();
   const { activeEtablissementId } = useAuth();
   const mobile = useEstMobile();
   const [annees, setAnnees] = useState(null);
@@ -602,18 +604,15 @@ export default function BilanPedagogiquePage() {
     }
   };
 
-  const genererWord = async () => {
-    setOccupe('word');
-    try {
-      const blob = await api.blob(`/bilan/docx?${requete}`);
-      const t = trimestres.find((x) => String(x.id) === trimestre);
-      const a = annees.find((x) => String(x.id) === annee);
-      telechargerBlob(blob, `bilan_pedagogique_${(t?.libelle || '').replace(/\s+/g, '_')}_${a?.libelle || ''}.docx`);
-    } catch (e) {
-      toast(`Word : ${e.message}`, 'error');
-    } finally {
-      setOccupe(null);
-    }
+  const genererWord = () => {
+    const t = trimestres.find((x) => String(x.id) === trimestre);
+    const a = annees.find((x) => String(x.id) === annee);
+    generation.generer({
+      type: 'bilan',
+      chemin: `/bilan/docx?${requete}`,
+      nom: `bilan_pedagogique_${(t?.libelle || '').replace(/\s+/g, '_')}_${a?.libelle || ''}.docx`,
+      detail: [t?.libelle, a?.libelle].filter(Boolean).join(' · '),
+    });
   };
 
   const resumes = useMemo(() => {
@@ -653,13 +652,14 @@ export default function BilanPedagogiquePage() {
   }, [data]);
 
   const boutonWord = (
-    <button type="button" className="btn btn-primary" onClick={genererWord} disabled={!data || Boolean(occupe)}>
-      {occupe === 'word' ? <span className="spinner-border spinner-border-sm me-1" /> : <i className="bx bxs-file-doc me-1" />}Générer le Word
+    <button type="button" className="btn btn-primary" onClick={genererWord} disabled={!data || Boolean(occupe) || generation.enCours}>
+      <i className="bx bxs-file-doc me-1" />Générer le bilan (Word)
     </button>
   );
 
   return (
     <>
+      {generation.fenetre}
       <PageHeader title="Bilan pédagogique" subtitle="Évaluations, couverture des programmes et assiduité des enseignants, par trimestre">
         <div className="bilan-entete-actions d-flex gap-2">
           <button type="button" className="btn btn-outline-secondary" onClick={() => charger()} disabled={!requete || chargement}><i className="bx bx-refresh me-1" />Recalculer</button>

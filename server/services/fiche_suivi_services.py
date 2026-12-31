@@ -378,6 +378,15 @@ def lister(etablissement, trimestre_id, matieres_autorisees=None):
     }
 
 
+def document(etablissement, trimestre_id, matieres_autorisees=None):
+    """-> (année, trimestre, fiches avec la réussite des élèves) pour le document Word."""
+    annee, liste, trimestre = contexte(etablissement.id, trimestre_id)
+    fiches = calculer(etablissement, annee, liste, trimestre, matieres_autorisees, avec_resultats=True)
+    if not fiches:
+        raise BilanErreur("Aucune fiche de suivi pour ce trimestre", 404)
+    return ({"id": annee.id, "libelle": annee.libelle}, {"id": trimestre.id, "libelle": trimestre.libelle}, fiches)
+
+
 def _cle_requete(data):
     try:
         matiere_id = int(data.get("matiere_id"))

@@ -37,7 +37,8 @@ from services.structure_services import LOGOS_DIR
 #     GET trimestres?annee_scolaire_id=
 #     GET ?trimestre_id=                                  fiches du trimestre (état, par matière)
 #     GET fiche?trimestre_id=&matiere_id=&filiere_id=     une fiche (lignes par niveau, totaux)
-#     GET fiche/docx?…                                    l'annexe en Word
+#     GET fiche/docx?…                                    cette fiche seule en Word
+#     GET docx?trimestre_id=                              toutes les fiches en Word (sans le bilan)
 #     PUT fiche   {trimestre_id, matiere_id, filiere_id, niveau_cle, champ, valeur|null}
 #     PUT fiche/sans-tp {trimestre_id, matiere_id, filiere_id, sans_tp}
 #   /api/absences-enseignants/     Censeur, Surveillant, Admin, SuperAdmin
@@ -130,7 +131,7 @@ def bilan_docx():
     from services.bilan_docx import generer_docx
     etablissement = _etablissement()
     data = construire_bilan(etablissement, request.args.get("annee_scolaire_id", type=int),
-                            request.args.get("trimestre_id", type=int), avec_annexes=True)
+                            request.args.get("trimestre_id", type=int))
     data["etablissement"]["bp_numero"] = re.sub(r'^\s*(B\.?\s*P\.?|P\.?\s*O\.?\s*Box)\s*', '',
                                                 data["etablissement"].get("bp") or '', flags=re.I)
     logo = Path(LOGOS_DIR) / etablissement.logo if etablissement.logo else None
@@ -275,6 +276,20 @@ def fiches_liste():
     data = fiches.lister(_etablissement(), request.args.get("trimestre_id", type=int), autorisees)
     data["droits"] = {"relancer": _role() in ROLES_BILAN, "personnel": autorisees is None}
     return jsonify(data), 200
+
+
+@fiches_suivi_bp.route('/docx', methods=['GET'])
+def fiches_toutes_docx():
+    from services.bilan_docx import generer_fiches
+    etablissement = _etablissement()
+    annee, trimestre, liste = fiches.document(etablissement, request.args.get("trimestre_id", type=int),
+                                              _matieres_autorisees())
+    fichier = generer_fiches(etablissement.to_dict(), annee, trimestre, liste)
+    nom = f"fiches_suivi_{trimestre['libelle']}_{annee['libelle']}"
+    nom = re.sub(r'[^A-Za-z0-9_.-]+', '_', unicodedata.normalize('NFKD', nom).encode('ascii', 'ignore').decode())
+    return Response(fichier.getvalue(),
+                    mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    headers={"Content-Disposition": f'attachment; filename="{nom}.docx"'})
 
 
 @fiches_suivi_bp.route('/fiche', methods=['GET'])

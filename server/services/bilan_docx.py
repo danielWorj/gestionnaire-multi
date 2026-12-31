@@ -4,9 +4,10 @@
   3. I.2 Fiche de synthèse de suivi pédagogique ;
   4. Analyse des données et avis du chef d'établissement (cadre laissé vide
      s'il n'a pas été rédigé dans l'application), signatures ;
-  5. en annexe (Annexe n°01), les fiches de suivi regroupées : un tableau par
-     matière (une page chacune), un bandeau par spécialité suivi de ses niveaux.
 Un sommaire suit la page de garde ; les pages sont numérotées.
+Les fiches de suivi (Annexe n°01) sont un document à part (generer_fiches) : un
+tableau par matière (une page chacune), un bandeau par spécialité suivi de ses
+niveaux ; ou une fiche seule (generer_annexe).
 Le document reste modifiable dans Word."""
 import io
 from datetime import date
@@ -409,7 +410,7 @@ def _synthese(doc, data):
         i += 1
     _ligne_synth(t.rows[i], syn["total"], fond=FONCE, gras=True)
     _largeurs(t)
-    _paragraphe(doc, f"Totaux des fiches de suivi pédagogique (en annexe). Heures dues : sur l'année. Leçons et TP "
+    _paragraphe(doc, f"Totaux des fiches de suivi pédagogique. Heures dues : sur l'année. Leçons et TP "
                      f"faits : depuis la rentrée. À cette date, on attend environ {fr(syn['attendu'], 0)} % de l'année.",
                 taille=7.5, italique=True, apres=0)
 
@@ -480,7 +481,7 @@ def _annexe(doc, etab, fiche, annee, trimestre):
 
 
 # ---------------------------------------------------------------------------
-# Annexe du bilan : fiches regroupées par matière
+# Document des fiches de suivi : fiches regroupées par matière
 # ---------------------------------------------------------------------------
 
 def _garder_avec_suivante(ligne):
@@ -539,7 +540,6 @@ def _tableau_matiere(doc, fiches):
     for texte in ("MATIÈRE / DISCIPLINE : ", m["libelle"].upper()):
         r = p.add_run(texte)
         r.bold, r.font.size = True, Pt(11)
-    _entree_sommaire(p, m["libelle"], 2)
     anim = next((f["animateur"] for f in fiches if f.get("animateur")), None)
     p = _paragraphe(doc, f"Animateur pédagogique : {anim['nom'] if anim else '—'}", taille=9, italique=True, apres=3)
     p.paragraph_format.keep_with_next = True
@@ -582,18 +582,12 @@ def _tableau_matiere(doc, fiches):
     return t
 
 
-def _annexes(doc, data):
+def _fiches(doc, etab, annee, trimestre, fiches):
     """Annexe n°01 : matières générales puis professionnelles (ordre alphabétique),
     une page par matière ; signatures une seule fois, à la fin."""
-    fiches = data.get("annexes") or []
-    if not fiches:
-        return
-    etab, annee, trimestre = data["etablissement"], data["annee"], data["trimestre"]
-    _saut_de_page(doc)
-    p = _paragraphe(doc, f"FICHES DE SUIVI PÉDAGOGIQUE DU {trimestre['libelle'].upper()} DE L'ANNÉE SCOLAIRE "
-                         f"{annee['libelle'].replace('-', ' – ')} (ANNEXE n°01)", gras=True, taille=12,
-                    align='center', souligne=True, apres=4)
-    _entree_sommaire(p, "Annexe n°01 : Fiches de suivi pédagogique par matière")
+    _paragraphe(doc, f"FICHES DE SUIVI PÉDAGOGIQUE DU {trimestre['libelle'].upper()} DE L'ANNÉE SCOLAIRE "
+                     f"{annee['libelle'].replace('-', ' – ')} (ANNEXE n°01)", gras=True, taille=12,
+                align='center', souligne=True, apres=4)
     _paragraphe(doc, f"Établissement : {(etab.get('nom') or '').upper()}", gras=True, taille=10.5, align='center',
                 apres=10)
     par_matiere = {}
@@ -777,7 +771,14 @@ def generer_docx(data, logo_path=None):
     _synthese(doc, data)
     _saut_de_page(doc)
     _analyse_avis(doc, data)
-    _annexes(doc, data)
+    return _enregistrer(doc)
+
+
+def generer_fiches(etab, annee, trimestre, fiches):
+    """Toutes les fiches de suivi du trimestre, regroupées par matière (sans le bilan)."""
+    doc = _document()
+    doc.sections[0].different_first_page_header_footer = False  # pas de page de garde
+    _fiches(doc, etab, annee, trimestre, fiches)
     return _enregistrer(doc)
 
 

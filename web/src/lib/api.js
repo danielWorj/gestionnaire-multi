@@ -274,7 +274,7 @@ export const api = {
   put: (path, body) => apiRequest(path, { method: 'PUT', body: JSON.stringify(body ?? {}) }),
   patch: (path, body) => apiRequest(path, { method: 'PATCH', body: JSON.stringify(body ?? {}) }),
   del: (path) => apiRequest(path, { method: 'DELETE' }),
-  blob: (path) => apiRequest(path, { responseType: 'blob' }),
+  blob: (path, options) => apiRequest(path, { ...options, responseType: 'blob' }),
   // Écriture générique (file d'attente hors connexion, cf. offline.js).
   envoyer: (method, path, body, headers) => apiRequest(path, {
     method,

@@ -3,10 +3,11 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useConfirm, useToast } from '../components/ui';
+import { useGenerationDocument } from '../components/GenerationDocument';
 import GrilleDefilante from '../components/GrilleDefilante';
 import { SkelListe } from '../components/Skeleton';
 import {
-  FOND_ETAT, etatReussite, fr, heures, lienFiche, nomFiliere, telechargerBlob, useEstMobile,
+  FOND_ETAT, etatReussite, fr, heures, lienFiche, nomFiliere, useEstMobile,
 } from '../lib/bilan';
 import './bilan.css';
 
@@ -147,7 +148,7 @@ export default function FicheSuiviPage() {
   const [enregistre, setEnregistre] = useState(null);
   const [enCours, setEnCours] = useState(null);
   const [caseErreur, setCaseErreur] = useState(null);
-  const [telechargement, setTelechargement] = useState(false);
+  const { generer, enCours: telechargement, fenetre } = useGenerationDocument();
   const file = useRef(Promise.resolve());
   // Fiche affichée : une réponse arrivée après un changement de fiche est ignorée.
   const ficheAffichee = useRef('');
@@ -203,17 +204,14 @@ export default function FicheSuiviPage() {
     }
   };
 
-  const telecharger = async () => {
-    setTelechargement(true);
-    try {
-      const blob = await api.blob(`/fiches-suivi/fiche/docx?${requete}`);
-      const nom = `fiche_suivi_${fiche.matiere.libelle}_${fiche.filiere?.code || ''}_${fiche.trimestre.libelle}`.replace(/[^\p{L}\p{N}]+/gu, '_');
-      telechargerBlob(blob, `${nom}.docx`);
-    } catch (e) {
-      toast(e.message, 'error');
-    } finally {
-      setTelechargement(false);
-    }
+  const telecharger = () => {
+    const nom = `fiche_suivi_${fiche.matiere.libelle}_${fiche.filiere?.code || ''}_${fiche.trimestre.libelle}`.replace(/[^\p{L}\p{N}]+/gu, '_');
+    generer({
+      type: 'fiche',
+      chemin: `/fiches-suivi/fiche/docx?${requete}`,
+      nom: `${nom}.docx`,
+      detail: [fiche.matiere.libelle, fiche.filiere?.code, fiche.trimestre.libelle].filter(Boolean).join(' · '),
+    });
   };
 
   const retour = `/fiches-suivi?trimestre=${trimestre}`;
@@ -274,6 +272,7 @@ export default function FicheSuiviPage() {
   return (
     <>
       {confirmNode}
+      {fenetre}
       <div className="d-flex align-items-center gap-2 flex-wrap mb-3">
         <Link to={retour} className="btn btn-icon btn-sm btn-text-secondary rounded-pill" title="Retour aux fiches" aria-label="Retour aux fiches">
           <i className="bx bx-arrow-back fs-4" />
@@ -289,7 +288,7 @@ export default function FicheSuiviPage() {
         {etatEnreg}
         {!mobile && (
           <button type="button" className="btn btn-sm btn-outline-secondary" disabled={telechargement} onClick={telecharger}>
-            {telechargement ? <span className="spinner-border spinner-border-sm me-1" /> : <i className="bx bxs-file-doc me-1" />}Annexe n°01 (Word)
+            <i className="bx bxs-file-doc me-1" />Cette fiche (Word)
           </button>
         )}
       </div>
@@ -370,7 +369,7 @@ export default function FicheSuiviPage() {
             <div className="fs-ligne"><span>Effectif {n0(t.valeurs.effectif)} · en poste {n0(t.valeurs.en_poste)}</span><b><Pourcent v={t.taux.assiduite} /> %</b></div>
           </div>
           <button type="button" className="btn btn-outline-secondary w-100" disabled={telechargement} onClick={telecharger}>
-            {telechargement ? <span className="spinner-border spinner-border-sm me-1" /> : <i className="bx bxs-file-doc me-1" />}Annexe n°01 (Word)
+            <i className="bx bxs-file-doc me-1" />Cette fiche (Word)
           </button>
           <div className="small text-muted mt-2">
             Pointillés : valeur proposée (emploi du temps, absences, trimestre précédent). Videz une case pour revenir à la valeur proposée.

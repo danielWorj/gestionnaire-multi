@@ -250,14 +250,21 @@ def test_classes_sans_le_cycle(monde, connecter):
     texte = json.dumps(admin.get(_url(monde)).get_json(), ensure_ascii=False)
     assert 'COME 1' in texte and 'Premier cycle' not in texte
     xml = zipfile.ZipFile(io.BytesIO(admin.get(_url(monde, 'docx')).data)).read('word/document.xml').decode()
-    assert 'COME 1' in xml and 'Premier cycle' not in xml and 'ANNEXE' in xml
-    # Annexe regroupée par matière (une seule classe, sans filière : pas de bandeau ni « Total niveau »),
-    # sommaire, pages numérotées, Times New Roman.
+    assert 'COME 1' in xml and 'Premier cycle' not in xml
+    # Le bilan ne contient aucune fiche de suivi ; sommaire, pages numérotées, Times New Roman.
+    assert 'ANNEXE' not in xml and 'MATIÈRE / DISCIPLINE' not in xml
+    assert 'SOMMAIRE' in xml and 'TOC \\f' in xml
     from models.pedagogie_models import Matiere
     libelle = db.session.get(Matiere, monde.matiere_id).libelle
+    # Les fiches sont un document à part, regroupées par matière (une seule classe,
+    # sans filière : pas de bandeau ni « Total niveau »), sans rien du bilan.
+    rep = admin.get(f"/api/fiches-suivi/docx?trimestre_id={monde.trimestre_id}")
+    assert rep.status_code == 200 and 'fiches_suivi_' in rep.headers['Content-Disposition']
+    xml = zipfile.ZipFile(io.BytesIO(rep.data)).read('word/document.xml').decode()
+    assert 'COME 1' in xml and 'Premier cycle' not in xml and 'ANNEXE' in xml
+    assert 'SOMMAIRE' not in xml and 'BILAN DES' not in xml and "AVIS DU CHEF" not in xml
     assert 'MATIÈRE / DISCIPLINE : ' in xml and f'TOTAL {libelle.upper()}' in xml
     assert 'Total niveau' not in xml and 'Spécialité / Classe' not in xml
-    assert 'SOMMAIRE' in xml and 'TOC \\f' in xml and f'TC "{libelle}" \\l 2' in xml
     docx = zipfile.ZipFile(io.BytesIO(admin.get(_url(monde, 'docx')).data))
     assert 'Times New Roman' in docx.read('word/styles.xml').decode()
     pieds = [n for n in docx.namelist() if n.startswith('word/footer')]
@@ -343,6 +350,7 @@ def test_droits(monde, connecter):
     db.session.add(mc)
     db.session.commit()
     # Pas animateur : aucune fiche.
+    assert prof.get(f"/api/fiches-suivi/docx?trimestre_id={monde.trimestre_id}").status_code == 403
     assert prof.get(f"/api/fiches-suivi/?trimestre_id={monde.trimestre_id}").status_code == 403
     admin = connecter(monde.admin_compte)
     _animateur(admin, monde)
